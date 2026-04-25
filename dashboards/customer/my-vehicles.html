@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Vehicles - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../dashboard.css">
+    <script src="../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Parts Pasal</h2>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html" class="active">My Vehicles</a>
+                <a href="book-appointment.html" >Book Appointment</a>
+                <a href="purchase-history.html" >Purchase History</a>
+                <a href="request-parts.html" >Request Parts</a>
+                <a href="reviews.html" >Reviews</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="hero-section">
+                <h1 class="hero-title">My Vehicles</h1>
+                <p class="hero-subtitle">This is the My Vehicles page for Customer.</p>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

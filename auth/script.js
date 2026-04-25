@@ -4,7 +4,7 @@ const API_BASE_URL = 'http://localhost:5211/api';
 function showMessage(elementId, message, isError = false) {
     const msgElement = document.getElementById(elementId);
     if (!msgElement) return;
-    
+
     msgElement.textContent = message;
     msgElement.className = isError ? 'msg-error' : 'msg-success';
     msgElement.style.display = 'block';
@@ -15,13 +15,13 @@ const loginForm = document.getElementById('loginForm');
 if (loginForm) {
     loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const email = document.getElementById('email').value;
         const password = document.getElementById('password').value;
         const msgContainer = 'authMessage';
-        
+
         showMessage(msgContainer, 'Logging in...', false);
-        
+
         try {
             const response = await fetch(`${API_BASE_URL}/auth/login`, {
                 method: 'POST',
@@ -30,14 +30,36 @@ if (loginForm) {
                 },
                 body: JSON.stringify({ email, password })
             });
-            
+
             const data = await response.json();
-            
+
             if (response.ok) {
-                showMessage(msgContainer, 'Login successful! Redirecting...', false);
+                showMessage(msgContainer, 'Login successful! Verifying role...', false);
                 localStorage.setItem('token', data.token);
-                // Optionally redirect
-                // window.location.href = 'dashboard.html';
+
+                // Fetch user profile to get roles
+                try {
+                    const meResponse = await fetch(`${API_BASE_URL}/auth/me`, {
+                        headers: {
+                            'Authorization': `Bearer ${data.token}`
+                        }
+                    });
+
+                    if (meResponse.ok) {
+                        const user = await meResponse.json();
+                        if (user.roles && user.roles.includes('Admin')) {
+                            window.location.href = '../dashboards/admin/dashboard.html';
+                        } else if (user.roles && user.roles.includes('Staff')) {
+                            window.location.href = '../dashboards/staff/sales.html';
+                        } else {
+                            window.location.href = '../dashboards/customer/my-vehicles.html';
+                        }
+                    } else {
+                        showMessage(msgContainer, 'Failed to retrieve user profile.', true);
+                    }
+                } catch (roleError) {
+                    showMessage(msgContainer, 'Error determining user role.', true);
+                }
             } else {
                 showMessage(msgContainer, data.message || 'Login failed', true);
             }
@@ -52,15 +74,15 @@ const registerForm = document.getElementById('registerForm');
 if (registerForm) {
     registerForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const name = document.getElementById('name').value;
         const email = document.getElementById('email').value;
         const phone = document.getElementById('phone').value;
         const password = document.getElementById('password').value;
         const msgContainer = 'authMessage';
-        
+
         showMessage(msgContainer, 'Registering...', false);
-        
+
         try {
             const response = await fetch(`${API_BASE_URL}/auth/register`, {
                 method: 'POST',
@@ -69,14 +91,13 @@ if (registerForm) {
                 },
                 body: JSON.stringify({ name, email, phone, password })
             });
-            
+
             const data = await response.json();
-            
+
             if (response.ok) {
                 showMessage(msgContainer, 'Registration successful! You can now sign in.', false);
                 registerForm.reset();
             } else {
-                // If it's validation error from model state, data might have an errors object
                 let errorMsg = data.message || 'Registration failed';
                 if (data.errors) {
                     const firstError = Object.values(data.errors)[0][0];

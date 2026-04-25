@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customers - Staff</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../dashboard.css">
+    <script src="../../authGuard.js" data-required-role="Staff"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Parts Pasal</h2>
+                <span class="role-badge">Staff</span>
+            </div>
+            <div class="nav-section-title">Staff Operations</div>
+            <nav class="sidebar-nav">
+                <a href="sales.html" >Sales</a>
+                <a href="customers.html" class="active">Customers</a>
+                <a href="customer-search.html" >Customer Search</a>
+                <a href="sales-invoices.html" >Sales Invoices</a>
+                <a href="customer-reports.html" >Customer Reports</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="hero-section">
+                <h1 class="hero-title">Customers</h1>
+                <p class="hero-subtitle">This is the Customers page for Staff.</p>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

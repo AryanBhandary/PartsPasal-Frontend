@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../dashboard.css">
+    <script src="../../authGuard.js" data-required-role="Admin"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Parts Pasal</h2>
+                <span class="role-badge">Admin</span>
+            </div>
+            <div class="nav-section-title">Administration</div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="active">Dashboard</a>
+                <a href="inventory.html" >Inventory</a>
+                <a href="vendors.html" >Vendors</a>
+                <a href="purchase-invoices.html" >Purchase Invoices</a>
+                <a href="staff-management.html" >Staff Management</a>
+                <a href="reports.html" >Reports</a>
+                <a href="notifications.html" >Notifications</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="hero-section">
+                <h1 class="hero-title">Dashboard</h1>
+                <p class="hero-subtitle">This is the Dashboard page for Admin.</p>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
