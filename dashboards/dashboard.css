@@ -46,6 +46,18 @@
     letter-spacing: 1px;
 }
 
+.app-icon {
+    width: 32px;
+    height: 32px;
+    margin-left: 10px;
+    opacity: 0.9;
+}
+
+.logo-container {
+    display: flex;
+    margin-bottom: 2px;
+}
+
 .sidebar-nav {
     display: flex;
     flex-direction: column;
@@ -54,24 +66,43 @@
 
 .sidebar-nav a {
     padding: 12px 24px;
-    color: var(--text-muted);
+    color: var(--text-main);
     text-decoration: none;
     font-size: 15px;
     display: flex;
     align-items: center;
     gap: 12px;
     transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.sidebar-nav a .nav-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    filter: invert(1);
+    opacity: 0.9;
 }
 
 .sidebar-nav a:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-    color: var(--text-main);
+    background-color: rgba(34, 211, 238, 0.12);
+    color: #22d3ee;
+}
+
+.sidebar-nav a:hover .nav-icon {
+    filter: invert(74%) sepia(79%) saturate(409%) hue-rotate(137deg) brightness(102%) contrast(95%);
+    opacity: 1;
 }
 
 .sidebar-nav a.active {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: var(--text-main);
-    border-left: 3px solid var(--primary);
+    background-color: rgba(34, 211, 238, 0.12);
+    color: #22d3ee;
+    border-left-color: #22d3ee;
+}
+
+.sidebar-nav a.active .nav-icon {
+    filter: invert(74%) sepia(79%) saturate(409%) hue-rotate(137deg) brightness(102%) contrast(95%);
+    opacity: 1;
 }
 
 .sidebar-footer {
@@ -93,7 +124,9 @@
 }
 
 .btn-logout:hover {
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(239, 68, 68, 0.25);
+    border-color: rgba(239, 68, 68, 0.65);
+    color: #ffffff;
 }
 
 .main-content {
