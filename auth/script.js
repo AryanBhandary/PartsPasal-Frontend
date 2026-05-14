@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://localhost:7176/api';
+const API_BASE_URL = 'http://localhost:5211/api';
 
 // Utility function to show messages
 function showMessage(elementId, message, isError = false) {
