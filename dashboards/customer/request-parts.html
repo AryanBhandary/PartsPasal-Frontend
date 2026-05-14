@@ -55,7 +55,8 @@
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Part Description</th>
+                            <th>Part Name</th>
+                            <th>Description</th>
                             <th>Request Date</th>
                             <th>Status</th>
                         </tr>
@@ -70,8 +71,12 @@
                     <h2>Submit Part Request</h2>
                     <form id="requestForm" onsubmit="handleRequestSubmit(event)">
                         <div class="form-group">
-                            <label for="partDescription">Part Name or Description *</label>
-                            <textarea id="partDescription" placeholder="Describe the part you need (e.g., Brake pads for Honda Civic 2020)" maxlength="250" required></textarea>
+                            <label for="partName">Part Name *</label>
+                            <input type="text" id="partName" placeholder="e.g. Brake Pads" maxlength="150" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="partDescription">Description <span style="color:#888;font-weight:400;">(Optional)</span></label>
+                            <textarea id="partDescription" placeholder="Additional details, e.g. for Honda Civic 2020, front axle" maxlength="500" style="resize:vertical; min-height:80px;"></textarea>
                         </div>
                         <div class="form-actions">
                             <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -133,7 +138,8 @@
                     const statusClass = getStatusClass(r.status);
                     tr.innerHTML = `
                         <td>#${r.id}</td>
-                        <td>${r.partNameOrDescription}</td>
+                        <td><strong>${r.partName}</strong></td>
+                        <td>${r.description || '<span style="color:#888">—</span>'}</td>
                         <td>${new Date(r.requestDate).toLocaleDateString()}</td>
                         <td><span class="status-badge ${statusClass}">${r.status}</span></td>
                     `;
@@ -157,9 +163,11 @@
         async function handleRequestSubmit(e) {
             e.preventDefault();
 
-            const partNameOrDescription = document.getElementById('partDescription').value.trim();
-            if (!partNameOrDescription) {
-                return showAlert('Please describe the part you need.', 'error');
+            const partName = document.getElementById('partName').value.trim();
+            const description = document.getElementById('partDescription').value.trim();
+
+            if (!partName) {
+                return showAlert('Part name is required.', 'error');
             }
 
             const submitBtn = document.getElementById('submitBtn');
@@ -173,7 +181,7 @@
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
-                    body: JSON.stringify({ partNameOrDescription })
+                    body: JSON.stringify({ partName, description: description || null })
                 });
 
                 const data = await response.json();

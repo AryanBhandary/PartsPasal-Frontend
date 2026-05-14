@@ -76,6 +76,7 @@
                             <tr>
                                 <th>ID</th>
                                 <th>Date</th>
+                                <th>Parts Purchased</th>
                                 <th>Total Amount</th>
                                 <th>Discount</th>
                                 <th>Final Amount</th>
@@ -95,7 +96,7 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Vehicle ID</th>
+                                <th>Vehicle</th>
                                 <th>Date</th>
                                 <th>Description</th>
                                 <th>Status</th>
@@ -114,7 +115,8 @@
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Part Description</th>
+                                <th>Part Name</th>
+                                <th>Description</th>
                                 <th>Request Date</th>
                                 <th>Status</th>
                             </tr>
@@ -140,7 +142,8 @@
 
         function getStatusClass(status) {
             const s = status.toLowerCase().replace(/\s+/g, '');
-            if (s === 'pending') return 'status-pending';
+            // Backend enum: Scheduled, InProgress, Completed, Cancelled
+            if (s === 'scheduled' || s === 'pending') return 'status-pending';
             if (s === 'confirmed' || s === 'completed' || s === 'approved') return 'status-confirmed';
             if (s === 'cancelled' || s === 'rejected') return 'status-cancelled';
             if (s === 'inprogress') return 'status-inprogress';
@@ -187,10 +190,22 @@
                     const tbody = document.getElementById('purchasesBody');
                     tbody.innerHTML = '';
                     history.purchases.forEach(p => {
+                        // Build a readable list of parts purchased
+                        let partsHtml = '—';
+                        if (p.items && p.items.length > 0) {
+                            partsHtml = p.items.map(item =>
+                                `<span style="display:block; white-space:nowrap;">
+                                    <strong>${item.partName}</strong>
+                                    &times;${item.quantity}
+                                    <span style="color:#888;"> @ Rs.${item.salePrice.toLocaleString()}</span>
+                                </span>`
+                            ).join('');
+                        }
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td>#${p.id}</td>
                             <td>${new Date(p.saleDate).toLocaleDateString()}</td>
+                            <td style="max-width:240px;">${partsHtml}</td>
                             <td>Rs. ${p.totalAmount.toLocaleString()}</td>
                             <td>Rs. ${p.discountAmount.toLocaleString()}</td>
                             <td>Rs. ${p.finalAmount.toLocaleString()}</td>
@@ -202,16 +217,25 @@
 
                 // Appointments Table
                 if (hasAppointments) {
+                    // Build a vehicle lookup map from the vehicles in the history response
+                    const vehicleMap = {};
+                    if (history.vehicles) {
+                        history.vehicles.forEach(v => {
+                            vehicleMap[v.id] = `${v.model} (${v.licensePlate})`;
+                        });
+                    }
+
                     document.getElementById('appointmentsSection').style.display = 'block';
                     const tbody = document.getElementById('appointmentsHistBody');
                     tbody.innerHTML = '';
                     history.appointments.forEach(a => {
+                        const vehicleLabel = vehicleMap[a.vehicleId] || `#${a.vehicleId}`;
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td>#${a.id}</td>
-                            <td>${a.vehicleId}</td>
+                            <td>${vehicleLabel}</td>
                             <td>${new Date(a.appointmentDate).toLocaleString()}</td>
-                            <td>${a.description || '—'}</td>
+                            <td>${a.description || '\u2014'}</td>
                             <td><span class="status-badge ${getStatusClass(a.status)}">${a.status}</span></td>
                         `;
                         tbody.appendChild(tr);
@@ -227,7 +251,8 @@
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td>#${r.id}</td>
-                            <td>${r.partNameOrDescription}</td>
+                            <td><strong>${r.partName}</strong></td>
+                            <td>${r.description || '<span style="color:#888">—</span>'}</td>
                             <td>${new Date(r.requestDate).toLocaleDateString()}</td>
                             <td><span class="status-badge ${getStatusClass(r.status)}">${r.status}</span></td>
                         `;

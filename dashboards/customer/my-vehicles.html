@@ -94,8 +94,8 @@
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="vin">VIN (Optional)</label>
-                            <input type="text" id="vin" placeholder="Vehicle Identification Number" maxlength="50">
+                            <label for="vin">VIN *</label>
+                            <input type="text" id="vin" placeholder="Vehicle Identification Number" maxlength="50" required>
                         </div>
                         <div class="form-group">
                             <label for="lastServiceDate">Last Service Date (Optional)</label>
@@ -236,6 +236,15 @@
 
             if (!body.licensePlate || !body.model) {
                 return showAlert('License Plate and Model are required.', 'error');
+            }
+            if (!body.vin) {
+                return showAlert('VIN is required.', 'error');
+            }
+            if (isNaN(body.year) || body.year < 1900 || body.year > 2100) {
+                return showAlert('Please enter a valid year between 1900 and 2100.', 'error');
+            }
+            if (isNaN(body.mileage) || body.mileage < 0) {
+                return showAlert('Please enter a valid mileage (0 or more).', 'error');
             }
 
             const submitBtn = document.getElementById('submitBtn');

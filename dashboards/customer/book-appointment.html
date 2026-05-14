@@ -302,8 +302,9 @@
 
         function getStatusClass(status) {
             const s = status.toLowerCase().replace(/\s+/g, '');
-            if (s === 'pending') return 'status-pending';
-            if (s === 'confirmed' || s === 'completed') return 'status-confirmed';
+            // Backend enum: Scheduled, InProgress, Completed, Cancelled
+            if (s === 'scheduled' || s === 'pending') return 'status-pending';
+            if (s === 'completed') return 'status-confirmed';
             if (s === 'cancelled') return 'status-cancelled';
             if (s === 'inprogress') return 'status-inprogress';
             return 'status-pending';
@@ -359,7 +360,8 @@
                 appointments.forEach(a => {
                     const tr = document.createElement('tr');
                     const statusClass = getStatusClass(a.status);
-                    const canEdit = a.status.toLowerCase() === 'pending';
+                    // Backend enum value is 'Scheduled' (not 'Pending')
+                    const canEdit = a.status.toLowerCase() === 'scheduled';
 
                     // Find vehicle label from cache
                     const vehicle = vehiclesCache.find(v => v.id === a.vehicleId);
@@ -553,8 +555,13 @@
         }
 
         // ── Init ────────────────────────────────────────────────────
-        loadVehiclesDropdown();
-        loadAppointments();
+        // Sequential: wait for vehicles to load before rendering appointments,
+        // so vehiclesCache is populated when we look up vehicle names in loadAppointments().
+        async function init() {
+            await loadVehiclesDropdown();
+            loadAppointments();
+        }
+        init();
     </script>
 </body>
 </html>
