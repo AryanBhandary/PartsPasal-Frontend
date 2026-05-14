@@ -25,6 +25,7 @@
                 <a href="purchase-history.html" ><img class="nav-icon" src="../../icons/purchase_history.svg" alt="">Purchase History</a>
                 <a href="request-parts.html" class="active"><img class="nav-icon" src="../../icons/request_parts.svg" alt="">Request Parts</a>
                 <a href="reviews.html" ><img class="nav-icon" src="../../icons/reviews.svg" alt="">Reviews</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../icons/profile.svg" alt="">Profile</a>
             </nav>
             <div class="sidebar-footer">
                 <button onclick="logout()" class="btn-logout">Logout</button>
@@ -32,11 +33,173 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Request Parts</h1>
-                <p class="hero-subtitle">This is the Request Parts page for Customer.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Request Parts</h1>
+                    <p class="hero-subtitle">Request specific parts and track your requests.</p>
+                </div>
+                <button class="btn-primary" onclick="openRequestModal()">+ New Request</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading part requests...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>You haven't made any part requests yet.</p>
+                <button class="btn-primary" onclick="openRequestModal()">Submit Your First Request</button>
+            </div>
+
+            <div id="requestsTable" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Part Description</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- New Request Modal -->
+            <div id="requestModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2>Submit Part Request</h2>
+                    <form id="requestForm" onsubmit="handleRequestSubmit(event)">
+                        <div class="form-group">
+                            <label for="partDescription">Part Name or Description *</label>
+                            <textarea id="partDescription" placeholder="Describe the part you need (e.g., Brake pads for Honda Civic 2020)" maxlength="250" required></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" class="btn-primary" id="submitBtn">Submit Request</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </main>
     </div>
+
+    <script>
+        const API_BASE_URL = 'https://localhost:7176/api';
+        const token = localStorage.getItem('token');
+
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = message;
+            box.className = 'alert-box alert-' + type;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        function getStatusClass(status) {
+            const s = status.toLowerCase().replace(/\s+/g, '');
+            if (s === 'pending') return 'status-pending';
+            if (s === 'approved' || s === 'fulfilled' || s === 'completed') return 'status-approved';
+            if (s === 'rejected') return 'status-rejected';
+            if (s === 'inprogress') return 'status-inprogress';
+            return 'status-pending';
+        }
+
+        async function loadRequests() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('requestsTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/part-requests`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load part requests.');
+
+                const requests = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (requests.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('requestsTable').style.display = 'block';
+                const tbody = document.getElementById('requestsBody');
+                tbody.innerHTML = '';
+
+                requests.forEach(r => {
+                    const tr = document.createElement('tr');
+                    const statusClass = getStatusClass(r.status);
+                    tr.innerHTML = `
+                        <td>#${r.id}</td>
+                        <td>${r.partNameOrDescription}</td>
+                        <td>${new Date(r.requestDate).toLocaleDateString()}</td>
+                        <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function openRequestModal() {
+            document.getElementById('requestForm').reset();
+            document.getElementById('requestModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('requestModal').classList.remove('show');
+        }
+
+        async function handleRequestSubmit(e) {
+            e.preventDefault();
+
+            const partNameOrDescription = document.getElementById('partDescription').value.trim();
+            if (!partNameOrDescription) {
+                return showAlert('Please describe the part you need.', 'error');
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/part-requests`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ partNameOrDescription })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Part request submitted successfully.', 'success');
+                    closeModal();
+                    loadRequests();
+                } else {
+                    let errorMsg = data.message || 'Failed to submit request.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Request';
+            }
+        }
+
+        // Load on page ready
+        loadRequests();
+    </script>
 </body>
 </html>

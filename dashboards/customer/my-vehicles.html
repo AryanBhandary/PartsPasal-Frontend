@@ -25,6 +25,7 @@
                 <a href="purchase-history.html" ><img class="nav-icon" src="../../icons/purchase_history.svg" alt="">Purchase History</a>
                 <a href="request-parts.html" ><img class="nav-icon" src="../../icons/request_parts.svg" alt="">Request Parts</a>
                 <a href="reviews.html" ><img class="nav-icon" src="../../icons/reviews.svg" alt="">Reviews</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../icons/profile.svg" alt="">Profile</a>
             </nav>
             <div class="sidebar-footer">
                 <button onclick="logout()" class="btn-logout">Logout</button>
@@ -32,11 +33,286 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">My Vehicles</h1>
-                <p class="hero-subtitle">This is the My Vehicles page for Customer.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">My Vehicles</h1>
+                    <p class="hero-subtitle">Manage your registered vehicles.</p>
+                </div>
+                <button class="btn-primary" onclick="openAddModal()">+ Add Vehicle</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading vehicles...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>You haven't added any vehicles yet.</p>
+                <button class="btn-primary" onclick="openAddModal()">Add Your First Vehicle</button>
+            </div>
+
+            <div id="vehiclesTable" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>License Plate</th>
+                            <th>Model</th>
+                            <th>Year</th>
+                            <th>VIN</th>
+                            <th>Mileage</th>
+                            <th>Last Service</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehiclesBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Add/Edit Modal -->
+            <div id="vehicleModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2 id="modalTitle">Add Vehicle</h2>
+                    <form id="vehicleForm" onsubmit="handleVehicleSubmit(event)">
+                        <input type="hidden" id="vehicleId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="licensePlate">License Plate *</label>
+                                <input type="text" id="licensePlate" placeholder="e.g. BA 1 PA 1234" maxlength="20" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="model">Model *</label>
+                                <input type="text" id="model" placeholder="e.g. Honda Civic" maxlength="100" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="year">Year *</label>
+                                <input type="number" id="year" placeholder="e.g. 2020" min="1900" max="2100" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mileage">Mileage (km) *</label>
+                                <input type="number" id="mileage" placeholder="e.g. 45000" min="0" max="2000000" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="vin">VIN (Optional)</label>
+                            <input type="text" id="vin" placeholder="Vehicle Identification Number" maxlength="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="lastServiceDate">Last Service Date (Optional)</label>
+                            <input type="date" id="lastServiceDate">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" class="btn-primary" id="submitBtn">Add Vehicle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Delete Confirm -->
+            <div id="confirmOverlay" class="confirm-overlay">
+                <div class="confirm-card">
+                    <h3>Delete Vehicle</h3>
+                    <p>Are you sure you want to remove this vehicle? This action cannot be undone.</p>
+                    <div class="confirm-actions">
+                        <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+                        <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Delete</button>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
+
+    <script>
+        const API_BASE_URL = 'https://localhost:7176/api';
+        const token = localStorage.getItem('token');
+        let deleteVehicleId = null;
+
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = message;
+            box.className = 'alert-box alert-' + type;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        async function loadVehicles() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('vehiclesTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load vehicles.');
+
+                const vehicles = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (vehicles.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('vehiclesTable').style.display = 'block';
+                const tbody = document.getElementById('vehiclesBody');
+                tbody.innerHTML = '';
+
+                vehicles.forEach(v => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${v.licensePlate}</td>
+                        <td>${v.model}</td>
+                        <td>${v.year}</td>
+                        <td>${v.vin || '—'}</td>
+                        <td>${v.mileage.toLocaleString()} km</td>
+                        <td>${v.lastServiceDate ? new Date(v.lastServiceDate).toLocaleDateString() : '—'}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn-secondary btn-sm" onclick="openEditModal(${v.id})">Edit</button>
+                                <button class="btn-danger btn-sm" onclick="openConfirm(${v.id})">Delete</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add Vehicle';
+            document.getElementById('submitBtn').textContent = 'Add Vehicle';
+            document.getElementById('vehicleForm').reset();
+            document.getElementById('vehicleId').value = '';
+            document.getElementById('vehicleModal').classList.add('show');
+        }
+
+        async function openEditModal(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const vehicles = await response.json();
+                const v = vehicles.find(x => x.id === id);
+                if (!v) return showAlert('Vehicle not found.', 'error');
+
+                document.getElementById('modalTitle').textContent = 'Edit Vehicle';
+                document.getElementById('submitBtn').textContent = 'Update Vehicle';
+                document.getElementById('vehicleId').value = v.id;
+                document.getElementById('licensePlate').value = v.licensePlate;
+                document.getElementById('model').value = v.model;
+                document.getElementById('year').value = v.year;
+                document.getElementById('mileage').value = v.mileage;
+                document.getElementById('vin').value = v.vin || '';
+                document.getElementById('lastServiceDate').value = v.lastServiceDate ? v.lastServiceDate.split('T')[0] : '';
+                document.getElementById('vehicleModal').classList.add('show');
+            } catch (error) {
+                showAlert('Failed to load vehicle data.', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('vehicleModal').classList.remove('show');
+        }
+
+        async function handleVehicleSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('vehicleId').value;
+            const isEdit = !!id;
+
+            const body = {
+                licensePlate: document.getElementById('licensePlate').value.trim(),
+                model: document.getElementById('model').value.trim(),
+                year: parseInt(document.getElementById('year').value),
+                mileage: parseInt(document.getElementById('mileage').value),
+                vin: document.getElementById('vin').value.trim() || null,
+                lastServiceDate: document.getElementById('lastServiceDate').value || null
+            };
+
+            if (!body.licensePlate || !body.model) {
+                return showAlert('License Plate and Model are required.', 'error');
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = isEdit ? 'Updating...' : 'Adding...';
+
+            try {
+                const url = isEdit ? `${API_BASE_URL}/customer/vehicles/${id}` : `${API_BASE_URL}/customer/vehicles`;
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || (isEdit ? 'Vehicle updated.' : 'Vehicle added.'), 'success');
+                    closeModal();
+                    loadVehicles();
+                } else {
+                    let errorMsg = data.message || 'Operation failed.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEdit ? 'Update Vehicle' : 'Add Vehicle';
+            }
+        }
+
+        function openConfirm(id) {
+            deleteVehicleId = id;
+            document.getElementById('confirmOverlay').classList.add('show');
+        }
+
+        function closeConfirm() {
+            deleteVehicleId = null;
+            document.getElementById('confirmOverlay').classList.remove('show');
+        }
+
+        async function confirmDelete() {
+            if (!deleteVehicleId) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles/${deleteVehicleId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Vehicle deleted.', 'success');
+                    closeConfirm();
+                    loadVehicles();
+                } else {
+                    showAlert(data.message || 'Failed to delete vehicle.', 'error');
+                    closeConfirm();
+                }
+            } catch (error) {
+                showAlert('Network error.', 'error');
+                closeConfirm();
+            }
+        }
+
+        // Load on page ready
+        loadVehicles();
+    </script>
 </body>
 </html>

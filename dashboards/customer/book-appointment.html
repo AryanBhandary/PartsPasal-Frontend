@@ -7,7 +7,134 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../styles.css">
     <link rel="stylesheet" href="../dashboard.css">
+    <!-- Flatpickr Calendar -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="../../authGuard.js" data-required-role="Customer"></script>
+
+    <style>
+        /* ── Flatpickr dark-theme overrides to match dashboard ── */
+        .flatpickr-calendar {
+            background: #111 !important;
+            border: 1px solid #333 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6) !important;
+            font-family: 'Outfit', sans-serif !important;
+        }
+        .flatpickr-months {
+            background: #111 !important;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 8px 0 4px !important;
+        }
+        .flatpickr-month {
+            color: #fff !important;
+            fill: #fff !important;
+        }
+        .flatpickr-current-month span.cur-month,
+        .flatpickr-current-month .numInputWrapper input {
+            color: #fff !important;
+            font-weight: 600 !important;
+            font-family: 'Outfit', sans-serif !important;
+        }
+        .flatpickr-prev-month svg,
+        .flatpickr-next-month svg {
+            fill: #aaa !important;
+        }
+        .flatpickr-prev-month:hover svg,
+        .flatpickr-next-month:hover svg {
+            fill: #22d3ee !important;
+        }
+        span.flatpickr-weekday {
+            background: #111 !important;
+            color: #555 !important;
+            font-weight: 600 !important;
+            font-size: 12px !important;
+        }
+        .flatpickr-day {
+            color: #ccc !important;
+            border-radius: 8px !important;
+        }
+        .flatpickr-day:hover {
+            background: rgba(34,211,238,0.12) !important;
+            border-color: rgba(34,211,238,0.25) !important;
+            color: #22d3ee !important;
+        }
+        .flatpickr-day.selected,
+        .flatpickr-day.selected:hover {
+            background: #22d3ee !important;
+            border-color: #22d3ee !important;
+            color: #000 !important;
+            font-weight: 700 !important;
+        }
+        .flatpickr-day.today {
+            border-color: rgba(34,211,238,0.4) !important;
+            color: #22d3ee !important;
+        }
+        .flatpickr-day.today.selected {
+            color: #000 !important;
+        }
+        .flatpickr-day.flatpickr-disabled,
+        .flatpickr-day.prevMonthDay,
+        .flatpickr-day.nextMonthDay {
+            color: #333 !important;
+        }
+        .flatpickr-time {
+            background: #111 !important;
+            border-top: 1px solid #222 !important;
+        }
+        .flatpickr-time input,
+        .flatpickr-time .flatpickr-am-pm {
+            background: #111 !important;
+            color: #fff !important;
+            font-family: 'Outfit', sans-serif !important;
+            font-size: 15px !important;
+        }
+        .flatpickr-time input:hover,
+        .flatpickr-time .flatpickr-am-pm:hover,
+        .flatpickr-time input:focus,
+        .flatpickr-time .flatpickr-am-pm:focus {
+            background: rgba(34,211,238,0.08) !important;
+        }
+        .flatpickr-time .numInputWrapper span.arrowUp:after {
+            border-bottom-color: #aaa !important;
+        }
+        .flatpickr-time .numInputWrapper span.arrowDown:after {
+            border-top-color: #aaa !important;
+        }
+        /* The read-only display input */
+        .date-display-input {
+            width: 100%;
+            background: #000;
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 12px 14px;
+            color: var(--text-main);
+            font-size: 14px;
+            font-family: 'Outfit', sans-serif;
+            outline: none;
+            transition: border-color 0.2s ease;
+            cursor: pointer;
+            caret-color: transparent;
+        }
+        .date-display-input:focus,
+        .date-display-input.flatpickr-input.active {
+            border-color: #22d3ee;
+            box-shadow: 0 0 0 1px rgba(34,211,238,0.25);
+        }
+        .date-display-input::placeholder { color: #555; }
+
+        /* Calendar icon wrapper */
+        .date-input-wrapper {
+            position: relative;
+        }
+        .date-input-wrapper .cal-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            pointer-events: none;
+            opacity: 0.4;
+        }
+    </style>
 </head>
 <body style="display: block;">
     <div class="dashboard-layout">
@@ -25,6 +152,7 @@
                 <a href="purchase-history.html" ><img class="nav-icon" src="../../icons/purchase_history.svg" alt="">Purchase History</a>
                 <a href="request-parts.html" ><img class="nav-icon" src="../../icons/request_parts.svg" alt="">Request Parts</a>
                 <a href="reviews.html" ><img class="nav-icon" src="../../icons/reviews.svg" alt="">Reviews</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../icons/profile.svg" alt="">Profile</a>
             </nav>
             <div class="sidebar-footer">
                 <button onclick="logout()" class="btn-logout">Logout</button>
@@ -32,11 +160,401 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Book Appointment</h1>
-                <p class="hero-subtitle">This is the Book Appointment page for Customer.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Book Appointment</h1>
+                    <p class="hero-subtitle">Schedule and manage your service appointments.</p>
+                </div>
+                <button class="btn-primary" onclick="openAddModal()">+ New Appointment</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading appointments...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>You have no appointments scheduled.</p>
+                <button class="btn-primary" onclick="openAddModal()">Book Your First Appointment</button>
+            </div>
+
+            <div id="appointmentsTable" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Vehicle</th>
+                            <th>Date & Time</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Add/Edit Modal -->
+            <div id="appointmentModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2 id="modalTitle">Book Appointment</h2>
+                    <form id="appointmentForm" onsubmit="handleAppointmentSubmit(event)">
+                        <input type="hidden" id="appointmentId">
+
+                        <div id="vehicleSelectGroup" class="form-group">
+                            <label for="vehicleId">Select Vehicle *</label>
+                            <select id="vehicleId" required>
+                                <option value="">-- Choose a vehicle --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="appointmentDateDisplay">Appointment Date &amp; Time *</label>
+                            <div class="date-input-wrapper">
+                                <input
+                                    type="text"
+                                    id="appointmentDateDisplay"
+                                    class="date-display-input"
+                                    placeholder="Pick a date and time..."
+                                    readonly
+                                    required
+                                >
+                                <svg class="cal-icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description (Optional)</label>
+                            <textarea id="description" placeholder="Describe the service needed..." maxlength="500"></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" class="btn-primary" id="submitBtn">Book Appointment</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Delete Confirm -->
+            <div id="confirmOverlay" class="confirm-overlay">
+                <div class="confirm-card">
+                    <h3>Cancel Appointment</h3>
+                    <p>Are you sure you want to cancel this appointment? This action cannot be undone.</p>
+                    <div class="confirm-actions">
+                        <button class="btn-secondary" onclick="closeConfirm()">Keep It</button>
+                        <button class="btn-danger" onclick="confirmCancel()">Cancel Appointment</button>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
+
+    <!-- Flatpickr JS -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <script>
+        const API_BASE_URL = 'https://localhost:7176/api';
+        const token = localStorage.getItem('token');
+        let cancelAppointmentId = null;
+        let vehiclesCache = [];
+
+        // ── Flatpickr instance ──────────────────────────────────────
+        let datePicker = null;
+
+        function initDatePicker(selectedDate = null) {
+            if (datePicker) {
+                datePicker.destroy();
+                datePicker = null;
+            }
+
+            // Minimum = now + 5 minutes buffer so the UTC comparison always passes
+            const minDate = new Date();
+            minDate.setMinutes(minDate.getMinutes() + 5);
+
+            datePicker = flatpickr('#appointmentDateDisplay', {
+                enableTime: true,
+                dateFormat: 'D, d M Y  ·  h:i K',   // display format (pretty)
+                minDate: minDate,
+                minuteIncrement: 15,
+                defaultHour: 9,
+                defaultMinute: 0,
+                disableMobile: true,
+                defaultDate: selectedDate || null,
+                // Prevent the required validation from complaining on empty
+                onChange: function(selectedDates) {
+                    if (selectedDates.length > 0) {
+                        document.getElementById('appointmentDateDisplay').setCustomValidity('');
+                    }
+                }
+            });
+        }
+
+        // ── Alerts ─────────────────────────────────────────────────
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = message;
+            box.className = 'alert-box alert-' + type;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 5000);
+        }
+
+        function getStatusClass(status) {
+            const s = status.toLowerCase().replace(/\s+/g, '');
+            if (s === 'pending') return 'status-pending';
+            if (s === 'confirmed' || s === 'completed') return 'status-confirmed';
+            if (s === 'cancelled') return 'status-cancelled';
+            if (s === 'inprogress') return 'status-inprogress';
+            return 'status-pending';
+        }
+
+        // ── Load vehicles for the dropdown ─────────────────────────
+        async function loadVehiclesDropdown() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    vehiclesCache = await response.json();
+                    const select = document.getElementById('vehicleId');
+                    select.innerHTML = '<option value="">-- Choose a vehicle --</option>';
+                    vehiclesCache.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.id;
+                        opt.textContent = `${v.model} (${v.licensePlate})`;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load vehicles for dropdown.');
+            }
+        }
+
+        // ── Load appointments table ─────────────────────────────────
+        async function loadAppointments() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('appointmentsTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load appointments.');
+
+                const appointments = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (appointments.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('appointmentsTable').style.display = 'block';
+                const tbody = document.getElementById('appointmentsBody');
+                tbody.innerHTML = '';
+
+                appointments.forEach(a => {
+                    const tr = document.createElement('tr');
+                    const statusClass = getStatusClass(a.status);
+                    const canEdit = a.status.toLowerCase() === 'pending';
+
+                    // Find vehicle label from cache
+                    const vehicle = vehiclesCache.find(v => v.id === a.vehicleId);
+                    const vehicleLabel = vehicle
+                        ? `${vehicle.model} (${vehicle.licensePlate})`
+                        : `#${a.vehicleId}`;
+
+                    tr.innerHTML = `
+                        <td>#${a.id}</td>
+                        <td>${vehicleLabel}</td>
+                        <td>${new Date(a.appointmentDate).toLocaleString()}</td>
+                        <td>${a.description || '—'}</td>
+                        <td><span class="status-badge ${statusClass}">${a.status}</span></td>
+                        <td>
+                            <div class="table-actions">
+                                ${canEdit ? `<button class="btn-secondary btn-sm" onclick="openEditModal(${a.id})">Edit</button>` : ''}
+                                ${canEdit ? `<button class="btn-danger btn-sm" onclick="openConfirm(${a.id})">Cancel</button>` : ''}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        // ── Open Add Modal ──────────────────────────────────────────
+        function openAddModal() {
+            if (vehiclesCache.length === 0) {
+                showAlert('Please add a vehicle first before booking an appointment.', 'error');
+                return;
+            }
+            document.getElementById('modalTitle').textContent = 'Book Appointment';
+            document.getElementById('submitBtn').textContent = 'Book Appointment';
+            document.getElementById('appointmentForm').reset();
+            document.getElementById('appointmentId').value = '';
+            document.getElementById('vehicleSelectGroup').style.display = 'flex';
+            document.getElementById('appointmentDateDisplay').value = '';
+
+            initDatePicker();
+            document.getElementById('appointmentModal').classList.add('show');
+        }
+
+        // ── Open Edit Modal ─────────────────────────────────────────
+        async function openEditModal(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const appointments = await response.json();
+                const a = appointments.find(x => x.id === id);
+                if (!a) return showAlert('Appointment not found.', 'error');
+
+                document.getElementById('modalTitle').textContent = 'Edit Appointment';
+                document.getElementById('submitBtn').textContent = 'Update Appointment';
+                document.getElementById('appointmentId').value = a.id;
+                document.getElementById('vehicleId').value = a.vehicleId;
+                document.getElementById('vehicleSelectGroup').style.display = 'none';
+                document.getElementById('description').value = a.description || '';
+
+                // Pre-populate the picker with the existing date (UTC → local)
+                const existingDate = new Date(a.appointmentDate);
+                initDatePicker(existingDate);
+
+                document.getElementById('appointmentModal').classList.add('show');
+            } catch (error) {
+                showAlert('Failed to load appointment data.', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('appointmentModal').classList.remove('show');
+            if (datePicker) {
+                datePicker.destroy();
+                datePicker = null;
+            }
+        }
+
+        // ── Submit Handler ──────────────────────────────────────────
+        async function handleAppointmentSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('appointmentId').value;
+            const isEdit = !!id;
+
+            // Get the selected date from Flatpickr
+            const selectedDates = datePicker ? datePicker.selectedDates : [];
+            if (selectedDates.length === 0) {
+                return showAlert('Please select an appointment date and time.', 'error');
+            }
+
+            const localDate = selectedDates[0];
+
+            // Double-check it's actually in the future (guard against edge cases)
+            if (localDate <= new Date()) {
+                return showAlert('Appointment date must be in the future.', 'error');
+            }
+
+            // ✅ Fix: send UTC ISO string so backend DateTime.UtcNow comparison works correctly
+            const appointmentDate = localDate.toISOString();
+            const description = document.getElementById('description').value.trim() || null;
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = isEdit ? 'Updating...' : 'Booking...';
+
+            try {
+                let url, method, body;
+
+                if (isEdit) {
+                    url = `${API_BASE_URL}/customer/appointments/${id}`;
+                    method = 'PUT';
+                    body = { appointmentDate, description };
+                } else {
+                    const vehicleId = parseInt(document.getElementById('vehicleId').value);
+                    if (!vehicleId) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Book Appointment';
+                        return showAlert('Please select a vehicle.', 'error');
+                    }
+                    url = `${API_BASE_URL}/customer/book-appointment`;
+                    method = 'POST';
+                    body = { vehicleId, appointmentDate, description };
+                }
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || (isEdit ? 'Appointment updated.' : 'Appointment booked!'), 'success');
+                    closeModal();
+                    loadAppointments();
+                } else {
+                    let errorMsg = data.message || 'Operation failed.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEdit ? 'Update Appointment' : 'Book Appointment';
+            }
+        }
+
+        // ── Cancel Confirm ──────────────────────────────────────────
+        function openConfirm(id) {
+            cancelAppointmentId = id;
+            document.getElementById('confirmOverlay').classList.add('show');
+        }
+
+        function closeConfirm() {
+            cancelAppointmentId = null;
+            document.getElementById('confirmOverlay').classList.remove('show');
+        }
+
+        async function confirmCancel() {
+            if (!cancelAppointmentId) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments/${cancelAppointmentId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Appointment cancelled.', 'success');
+                    closeConfirm();
+                    loadAppointments();
+                } else {
+                    showAlert(data.message || 'Failed to cancel appointment.', 'error');
+                    closeConfirm();
+                }
+            } catch (error) {
+                showAlert('Network error.', 'error');
+                closeConfirm();
+            }
+        }
+
+        // ── Init ────────────────────────────────────────────────────
+        loadVehiclesDropdown();
+        loadAppointments();
+    </script>
 </body>
 </html>

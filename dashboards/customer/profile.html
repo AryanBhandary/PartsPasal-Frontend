@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../styles.css">
+    <link rel="stylesheet" href="../dashboard.css">
+    <script src="../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../icons/app_logo.svg" alt=""></a>
+                </div>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html" ><img class="nav-icon" src="../../icons/my_vehicles.svg" alt="">My Vehicles</a>
+                <a href="book-appointment.html" ><img class="nav-icon" src="../../icons/book_appointment.svg" alt="">Book Appointment</a>
+                <a href="purchase-history.html" ><img class="nav-icon" src="../../icons/purchase_history.svg" alt="">Purchase History</a>
+                <a href="request-parts.html" ><img class="nav-icon" src="../../icons/request_parts.svg" alt="">Request Parts</a>
+                <a href="reviews.html" ><img class="nav-icon" src="../../icons/reviews.svg" alt="">Reviews</a>
+                <a href="profile.html" class="active"><img class="nav-icon" src="../../icons/profile.svg" alt="">Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">My Profile</h1>
+                    <p class="hero-subtitle">View and manage your account information.</p>
+                </div>
+                <button class="btn-primary" id="editToggleBtn" onclick="toggleEditMode()">Edit Profile</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading profile...</div>
+
+            <!-- View Mode -->
+            <div id="profileView" class="profile-card" style="display:none;">
+                <div class="profile-field">
+                    <span class="field-label">Name</span>
+                    <span class="field-value" id="viewName">—</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Email</span>
+                    <span class="field-value" id="viewEmail">—</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Phone</span>
+                    <span class="field-value" id="viewPhone">—</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Address</span>
+                    <span class="field-value" id="viewAddress">—</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Member Since</span>
+                    <span class="field-value" id="viewSince">—</span>
+                </div>
+                <div class="profile-field">
+                    <span class="field-label">Total Service Spent</span>
+                    <span class="field-value" id="viewSpent">—</span>
+                </div>
+            </div>
+
+            <!-- Edit Mode -->
+            <div id="profileEdit" class="profile-card" style="display:none;">
+                <form id="profileForm" onsubmit="handleProfileSubmit(event)">
+                    <div class="form-group">
+                        <label for="editName">Name *</label>
+                        <input type="text" id="editName" placeholder="Your full name" maxlength="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPhone">Phone Number</label>
+                        <input type="tel" id="editPhone" placeholder="e.g. +977-9800000000">
+                    </div>
+                    <div class="form-group">
+                        <label for="editAddress">Address</label>
+                        <textarea id="editAddress" placeholder="Your address" maxlength="300"></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" onclick="cancelEdit()">Cancel</button>
+                        <button type="submit" class="btn-primary" id="saveBtn">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'https://localhost:7176/api';
+        const token = localStorage.getItem('token');
+        let isEditing = false;
+        let profileData = null;
+
+        function showAlert(message, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = message;
+            box.className = 'alert-box alert-' + type;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        async function loadProfile() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('profileView').style.display = 'none';
+            document.getElementById('profileEdit').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/profile`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load profile.');
+
+                profileData = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                // Populate view mode
+                document.getElementById('viewName').textContent = profileData.name || '—';
+                document.getElementById('viewEmail').textContent = profileData.email || '—';
+                document.getElementById('viewPhone').textContent = profileData.phoneNumber || '—';
+                document.getElementById('viewAddress').textContent = profileData.address || '—';
+                document.getElementById('viewSince').textContent = profileData.registrationDate
+                    ? new Date(profileData.registrationDate).toLocaleDateString()
+                    : '—';
+                document.getElementById('viewSpent').textContent = 'Rs. ' + (profileData.totalServiceSpent || 0).toLocaleString();
+
+                document.getElementById('profileView').style.display = 'block';
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function toggleEditMode() {
+            if (!profileData) return;
+            isEditing = true;
+            document.getElementById('profileView').style.display = 'none';
+            document.getElementById('profileEdit').style.display = 'block';
+            document.getElementById('editToggleBtn').style.display = 'none';
+
+            // Populate edit form
+            document.getElementById('editName').value = profileData.name || '';
+            document.getElementById('editPhone').value = profileData.phoneNumber || '';
+            document.getElementById('editAddress').value = profileData.address || '';
+        }
+
+        function cancelEdit() {
+            isEditing = false;
+            document.getElementById('profileEdit').style.display = 'none';
+            document.getElementById('profileView').style.display = 'block';
+            document.getElementById('editToggleBtn').style.display = 'inline-block';
+        }
+
+        async function handleProfileSubmit(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('editName').value.trim();
+            if (!name) {
+                return showAlert('Name is required.', 'error');
+            }
+
+            const body = {
+                name,
+                phoneNumber: document.getElementById('editPhone').value.trim() || null,
+                address: document.getElementById('editAddress').value.trim() || null
+            };
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Profile updated successfully.', 'success');
+                    cancelEdit();
+                    loadProfile();
+                } else {
+                    let errorMsg = data.message || 'Failed to update profile.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Changes';
+            }
+        }
+
+        // Load on page ready
+        loadProfile();
+    </script>
+</body>
+</html>
