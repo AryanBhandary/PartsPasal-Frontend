@@ -31,12 +31,164 @@
             </div>
         </aside>
         
-        <main class="main-content">
-            <div class="hero-section">
+        <main class="main-content" style="width: 100%;">
+            <div class="hero-section" style="width: 100%; margin-bottom: 24px;">
                 <h1 class="hero-title">Sales Invoices</h1>
-                <p class="hero-subtitle">This is the Sales Invoices page for Staff.</p>
+                <p class="hero-subtitle">View and manage all sales invoices.</p>
+            </div>
+
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" id="salesTable">
+                    <thead>
+                        <tr>
+                            <th>Sale ID</th>
+                            <th>Date</th>
+                            <th>Customer ID</th>
+                            <th>Total Amount</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Sale Details Modal -->
+            <div id="saleModal" class="modal-overlay hidden">
+                <div class="modal" style="max-width: 700px;">
+                    <div class="modal-header">
+                        <h2 class="modal-title">Sale Details #<span id="detailSaleId"></span></h2>
+                        <button class="close-btn" onclick="closeSaleModal()">&times;</button>
+                    </div>
+                    <div style="margin-bottom: 24px; color: var(--text-muted);">
+                        <p><strong>Customer ID:</strong> <span id="detailCustomerId"></span></p>
+                        <p><strong>Date:</strong> <span id="detailDate"></span></p>
+                        <p><strong>Status:</strong> <span id="detailStatus"></span></p>
+                        <p><strong>Total Amount:</strong> Rs. <span id="detailTotal"></span></p>
+                    </div>
+
+                    <h3 style="font-size: 16px; margin-bottom: 12px; border-bottom: 1px solid #333; padding-bottom: 8px;">Items</h3>
+                    <table class="data-table" id="saleItemsTable" style="margin-top: 0;">
+                        <thead>
+                            <tr>
+                                <th>Part Name</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Items here -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </main>
     </div>
+
+    <script>
+        const API_URL = 'https://localhost:7176/api';
+
+        async function fetchWithAuth(url, options = {}) {
+            const token = localStorage.getItem('token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...options.headers
+            };
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401) {
+                logout();
+            }
+            return response;
+        }
+
+        async function loadSales() {
+            try {
+                const res = await fetchWithAuth(`${API_URL}/sales`);
+                if (res.ok) {
+                    const sales = await res.json();
+                    const tbody = document.querySelector('#salesTable tbody');
+                    tbody.innerHTML = '';
+                    
+                    if (sales.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No sales found.</td></tr>';
+                        return;
+                    }
+
+                    sales.forEach(s => {
+                        const dateObj = new Date(s.saleDate || s.createdAt || s.date);
+                        const dateStr = !isNaN(dateObj) ? dateObj.toLocaleDateString() : 'N/A';
+                        
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${s.id}</td>
+                                <td>${dateStr}</td>
+                                <td>${s.customerId}</td>
+                                <td>Rs. ${s.totalAmount || s.amount || 0}</td>
+                                <td>
+                                    <span style="padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; background: ${s.isPaid ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; color: ${s.isPaid ? '#22c55e' : '#ef4444'};">
+                                        ${s.isPaid ? 'Paid' : 'Unpaid'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button class="btn btn-outline btn-sm" onclick="viewSale(${s.id})">View Details</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading sales", err);
+            }
+        }
+
+        async function viewSale(id) {
+            try {
+                const res = await fetchWithAuth(`${API_URL}/sales/${id}`);
+                if (res.ok) {
+                    const sale = await res.json();
+                    document.getElementById('detailSaleId').innerText = sale.id;
+                    document.getElementById('detailCustomerId').innerText = sale.customerId;
+                    
+                    const dateObj = new Date(sale.saleDate || sale.createdAt || sale.date);
+                    document.getElementById('detailDate').innerText = !isNaN(dateObj) ? dateObj.toLocaleString() : 'N/A';
+                    
+                    document.getElementById('detailStatus').innerText = sale.isPaid ? 'Paid' : 'Unpaid';
+                    document.getElementById('detailTotal').innerText = sale.totalAmount || sale.amount || 0;
+
+                    const tbody = document.querySelector('#saleItemsTable tbody');
+                    tbody.innerHTML = '';
+
+                    if (sale.items && sale.items.length > 0) {
+                        sale.items.forEach(item => {
+                            tbody.innerHTML += `
+                                <tr>
+                                    <td>${item.partName || item.partId}</td>
+                                    <td>${item.quantity}</td>
+                                    <td>Rs. ${item.unitPrice || item.price || 0}</td>
+                                    <td>Rs. ${(item.quantity * (item.unitPrice || item.price || 0))}</td>
+                                </tr>
+                            `;
+                        });
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No items found.</td></tr>';
+                    }
+
+                    document.getElementById('saleModal').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Error fetching sale details", err);
+            }
+        }
+
+        function closeSaleModal() {
+            document.getElementById('saleModal').classList.add('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', loadSales);
+    </script>
 </body>
 </html>

@@ -31,12 +31,95 @@
             </div>
         </aside>
         
-        <main class="main-content">
-            <div class="hero-section">
+        <main class="main-content" style="width: 100%;">
+            <div class="hero-section" style="width: 100%; margin-bottom: 24px;">
                 <h1 class="hero-title">Customer Search</h1>
-                <p class="hero-subtitle">This is the Customer Search page for Staff.</p>
+                <p class="hero-subtitle">Search customers by name, phone, or email.</p>
+            </div>
+
+            <div style="width: 100%; max-width: 600px; margin-bottom: 32px;">
+                <form id="searchForm" onsubmit="performSearch(event)" style="display: flex; gap: 12px;">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search query..." required>
+                    <button type="submit" class="btn btn-filled">Search</button>
+                </form>
+            </div>
+
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" id="searchResultsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Vehicles Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 20px;">Enter a query to search</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </main>
     </div>
+
+    <script>
+        const API_URL = 'https://localhost:7176/api';
+
+        async function fetchWithAuth(url, options = {}) {
+            const token = localStorage.getItem('token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...options.headers
+            };
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401) {
+                logout();
+            }
+            return response;
+        }
+
+        async function performSearch(e) {
+            e.preventDefault();
+            const query = document.getElementById('searchInput').value;
+            if (!query) return;
+
+            const tbody = document.querySelector('#searchResultsTable tbody');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Searching...</td></tr>';
+
+            try {
+                const res = await fetchWithAuth(`${API_URL}/customers/search?q=${encodeURIComponent(query)}`);
+                if (res.ok) {
+                    const customers = await res.json();
+                    tbody.innerHTML = '';
+                    
+                    if (customers.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No customers found.</td></tr>';
+                        return;
+                    }
+
+                    customers.forEach(c => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${c.id}</td>
+                                <td>${c.name || c.firstName + ' ' + c.lastName}</td>
+                                <td>${c.phone || c.phoneNumber}</td>
+                                <td>${c.email}</td>
+                                <td>${c.vehicles ? c.vehicles.length : (c.vehiclesCount || 0)}</td>
+                            </tr>
+                        `;
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Error performing search.</td></tr>';
+                }
+            } catch (err) {
+                console.error("Error searching customers", err);
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Error performing search.</td></tr>';
+            }
+        }
+    </script>
 </body>
 </html>

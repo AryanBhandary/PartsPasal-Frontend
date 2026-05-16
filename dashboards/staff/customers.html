@@ -31,12 +31,315 @@
             </div>
         </aside>
         
-        <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Customers</h1>
-                <p class="hero-subtitle">This is the Customers page for Staff.</p>
+        <main class="main-content" style="width: 100%;">
+            <div class="hero-section" style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <div>
+                    <h1 class="hero-title">Customers</h1>
+                    <p class="hero-subtitle">Manage customers and their vehicles.</p>
+                </div>
+                <button class="btn btn-filled" onclick="openCustomerModal()">Add Customer</button>
             </div>
+
+            <div style="width: 100%; overflow-x: auto;">
+                <table class="data-table" id="customersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Customer Modal -->
+            <div id="customerModal" class="modal-overlay hidden">
+                <div class="modal">
+                    <div class="modal-header">
+                        <h2 class="modal-title" id="customerModalTitle">Add Customer</h2>
+                        <button class="close-btn" onclick="closeCustomerModal()">&times;</button>
+                    </div>
+                    <form id="customerForm" onsubmit="saveCustomer(event)">
+                        <input type="hidden" id="customerId">
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="customerName" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" id="customerPhone" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="customerEmail" class="form-control" required>
+                        </div>
+                        <button type="submit" class="btn btn-filled" style="width: 100%; margin-top: 16px;">Save Customer</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Vehicles Modal -->
+            <div id="vehiclesModal" class="modal-overlay hidden">
+                <div class="modal" style="max-width: 600px;">
+                    <div class="modal-header">
+                        <h2 class="modal-title">Customer Vehicles</h2>
+                        <button class="close-btn" onclick="closeVehiclesModal()">&times;</button>
+                    </div>
+                    <div style="margin-bottom: 16px;">
+                        <form id="vehicleForm" onsubmit="saveVehicle(event)" class="flex-row">
+                            <input type="hidden" id="currentCustomerIdForVehicle">
+                            <input type="hidden" id="currentVehicleId">
+                            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                <input type="text" id="vehicleMake" class="form-control" placeholder="Make" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                <input type="text" id="vehicleModel" class="form-control" placeholder="Model" required>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                <input type="text" id="vehicleNumber" class="form-control" placeholder="Number Plate" required>
+                            </div>
+                            <button type="submit" class="btn btn-filled btn-sm" id="vehicleSubmitBtn">Add</button>
+                            <button type="button" class="btn btn-outline btn-sm hidden" id="vehicleCancelBtn" onclick="resetVehicleForm()">Cancel</button>
+                        </form>
+                    </div>
+                    <table class="data-table" id="vehiclesTable">
+                        <thead>
+                            <tr>
+                                <th>Make</th>
+                                <th>Model</th>
+                                <th>Number</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Vehicles here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </main>
     </div>
+
+    <script>
+        const API_URL = 'https://localhost:7176/api';
+
+        async function fetchWithAuth(url, options = {}) {
+            const token = localStorage.getItem('token');
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...options.headers
+            };
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401) {
+                logout();
+            }
+            return response;
+        }
+
+        async function loadCustomers() {
+            try {
+                const res = await fetchWithAuth(`${API_URL}/customers`);
+                if (res.ok) {
+                    const customers = await res.json();
+                    const tbody = document.querySelector('#customersTable tbody');
+                    tbody.innerHTML = '';
+                    customers.forEach(c => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${c.id}</td>
+                                <td>${c.name || c.firstName + ' ' + c.lastName}</td>
+                                <td>${c.phone || c.phoneNumber}</td>
+                                <td>${c.email}</td>
+                                <td class="actions-cell">
+                                    <button class="btn btn-outline btn-sm" onclick="editCustomer(${c.id})">Edit</button>
+                                    <button class="btn btn-outline btn-sm" onclick="deleteCustomer(${c.id})">Delete</button>
+                                    <button class="btn btn-filled btn-sm" onclick="openVehiclesModal(${c.id})">Vehicles</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading customers", err);
+            }
+        }
+
+        function openCustomerModal() {
+            document.getElementById('customerId').value = '';
+            document.getElementById('customerForm').reset();
+            document.getElementById('customerModalTitle').innerText = 'Add Customer';
+            document.getElementById('customerModal').classList.remove('hidden');
+        }
+
+        function closeCustomerModal() {
+            document.getElementById('customerModal').classList.add('hidden');
+        }
+
+        async function editCustomer(id) {
+            try {
+                const res = await fetchWithAuth(`${API_URL}/customers/${id}`);
+                if (res.ok) {
+                    const c = await res.json();
+                    document.getElementById('customerId').value = c.id;
+                    document.getElementById('customerName').value = c.name || c.firstName;
+                    document.getElementById('customerPhone').value = c.phone || c.phoneNumber;
+                    document.getElementById('customerEmail').value = c.email;
+                    document.getElementById('customerModalTitle').innerText = 'Edit Customer';
+                    document.getElementById('customerModal').classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error("Error fetching customer", err);
+            }
+        }
+
+        async function saveCustomer(e) {
+            e.preventDefault();
+            const id = document.getElementById('customerId').value;
+            const payload = {
+                name: document.getElementById('customerName').value,
+                phone: document.getElementById('customerPhone').value,
+                email: document.getElementById('customerEmail').value
+            };
+            
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/customers/${id}` : `${API_URL}/customers`;
+
+            try {
+                const res = await fetchWithAuth(url, {
+                    method,
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    closeCustomerModal();
+                    loadCustomers();
+                } else {
+                    alert('Failed to save customer');
+                }
+            } catch (err) {
+                console.error("Error saving customer", err);
+            }
+        }
+
+        async function deleteCustomer(id) {
+            if (confirm("Are you sure you want to delete this customer?")) {
+                try {
+                    const res = await fetchWithAuth(`${API_URL}/customers/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        loadCustomers();
+                    }
+                } catch (err) {
+                    console.error("Error deleting customer", err);
+                }
+            }
+        }
+
+        async function openVehiclesModal(customerId) {
+            document.getElementById('currentCustomerIdForVehicle').value = customerId;
+            resetVehicleForm();
+            document.getElementById('vehiclesModal').classList.remove('hidden');
+            loadVehicles(customerId);
+        }
+
+        function closeVehiclesModal() {
+            document.getElementById('vehiclesModal').classList.add('hidden');
+        }
+
+        async function loadVehicles(customerId) {
+            try {
+                const res = await fetchWithAuth(`${API_URL}/vehicles/customer/${customerId}`);
+                if (res.ok) {
+                    const vehicles = await res.json();
+                    const tbody = document.querySelector('#vehiclesTable tbody');
+                    tbody.innerHTML = '';
+                    vehicles.forEach(v => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${v.make}</td>
+                                <td>${v.model}</td>
+                                <td>${v.numberPlate || v.registrationNumber || v.number}</td>
+                                <td class="actions-cell">
+                                    <button class="btn btn-outline btn-sm" onclick="editVehicle(${v.id}, '${v.make}', '${v.model}', '${v.numberPlate || v.registrationNumber || v.number}')">Edit</button>
+                                    <button class="btn btn-outline btn-sm" onclick="deleteVehicle(${v.id}, ${customerId})">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (err) {
+                console.error("Error loading vehicles", err);
+            }
+        }
+
+        function editVehicle(id, make, model, number) {
+            document.getElementById('currentVehicleId').value = id;
+            document.getElementById('vehicleMake').value = make;
+            document.getElementById('vehicleModel').value = model;
+            document.getElementById('vehicleNumber').value = number;
+            document.getElementById('vehicleSubmitBtn').innerText = 'Update';
+            document.getElementById('vehicleCancelBtn').classList.remove('hidden');
+        }
+
+        function resetVehicleForm() {
+            document.getElementById('currentVehicleId').value = '';
+            document.getElementById('vehicleMake').value = '';
+            document.getElementById('vehicleModel').value = '';
+            document.getElementById('vehicleNumber').value = '';
+            document.getElementById('vehicleSubmitBtn').innerText = 'Add';
+            document.getElementById('vehicleCancelBtn').classList.add('hidden');
+        }
+
+        async function saveVehicle(e) {
+            e.preventDefault();
+            const customerId = document.getElementById('currentCustomerIdForVehicle').value;
+            const vehicleId = document.getElementById('currentVehicleId').value;
+            const payload = {
+                customerId: parseInt(customerId),
+                make: document.getElementById('vehicleMake').value,
+                model: document.getElementById('vehicleModel').value,
+                numberPlate: document.getElementById('vehicleNumber').value
+            };
+
+            const method = vehicleId ? 'PUT' : 'POST';
+            const url = vehicleId ? `${API_URL}/vehicles/${vehicleId}` : `${API_URL}/vehicles`;
+
+            try {
+                const res = await fetchWithAuth(url, {
+                    method,
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    resetVehicleForm();
+                    loadVehicles(customerId);
+                } else {
+                    alert('Failed to save vehicle');
+                }
+            } catch (err) {
+                console.error("Error saving vehicle", err);
+            }
+        }
+
+        async function deleteVehicle(id, customerId) {
+            if (confirm("Delete this vehicle?")) {
+                try {
+                    const res = await fetchWithAuth(`${API_URL}/vehicles/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        loadVehicles(customerId);
+                    }
+                } catch (err) {
+                    console.error("Error deleting vehicle", err);
+                }
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadCustomers);
+    </script>
 </body>
 </html>
