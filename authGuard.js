@@ -1,7 +1,7 @@
-(async function() {
-    const API_BASE_URL = 'http://localhost:5211/api';
+(async function () {
+    const API_BASE_URL = 'https://localhost:7176/api';
     const token = localStorage.getItem('token');
-    
+
     if (!token) {
         window.location.href = '../../auth/login.html';
         return;
@@ -21,11 +21,11 @@
         }
 
         const user = await response.json();
-        
+
         // Find the required role for this page
         const scriptTag = document.querySelector('script[src*="authGuard.js"]');
         const requiredRole = scriptTag ? scriptTag.getAttribute('data-required-role') : null;
-        
+
         if (requiredRole && (!user.roles || !user.roles.includes(requiredRole))) {
             // User does not have the required role for this page, redirect to their proper dashboard
             if (user.roles.includes('Admin')) {
@@ -44,7 +44,7 @@
 })();
 
 // Global logout function
-window.logout = function() {
+window.logout = function () {
     localStorage.removeItem('token');
     window.location.href = '../../auth/login.html';
 }
