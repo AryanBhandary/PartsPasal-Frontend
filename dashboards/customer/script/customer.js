@@ -1,0 +1,929 @@
+const API_BASE_URL = 'http://localhost:5211/api';
+const token = localStorage.getItem('token');
+
+function showAlert(message, type, duration = 5000) {
+    const box = document.getElementById('alertBox');
+    if (!box) return;
+    box.textContent = message;
+    box.className = 'alert-box alert-' + type;
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, duration);
+}
+
+function getStatusClass(status) {
+    const s = status.toLowerCase().replace(/\s+/g, '');
+    if (s === 'scheduled' || s === 'pending') return 'status-pending';
+    if (s === 'confirmed' || s === 'completed' || s === 'approved' || s === 'fulfilled') return 'status-confirmed';
+    if (s === 'cancelled' || s === 'rejected') return 'status-cancelled';
+    if (s === 'inprogress') return 'status-inprogress';
+    return 'status-pending';
+}
+
+function getPartRequestStatusClass(status) {
+    const s = status.toLowerCase().replace(/\s+/g, '');
+    if (s === 'pending') return 'status-pending';
+    if (s === 'approved' || s === 'fulfilled' || s === 'completed') return 'status-approved';
+    if (s === 'rejected') return 'status-rejected';
+    if (s === 'inprogress') return 'status-inprogress';
+    return 'status-pending';
+}
+
+function getInitials(name) {
+    if (!name) return '?';
+    return name.trim().split(/\s+/)
+        .map(w => w[0].toUpperCase())
+        .slice(0, 2)
+        .join('');
+}
+
+const page = document.body.dataset.page;
+
+
+if (page === 'my-vehicles') {
+let deleteVehicleId = null;
+
+        async function loadVehicles() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('vehiclesTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load vehicles.');
+
+                const vehicles = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (vehicles.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('vehiclesTable').style.display = 'block';
+                const tbody = document.getElementById('vehiclesBody');
+                tbody.innerHTML = '';
+
+                vehicles.forEach(v => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${v.licensePlate}</td>
+                        <td>${v.model}</td>
+                        <td>${v.year}</td>
+                        <td>${v.vin || '—'}</td>
+                        <td>${v.mileage.toLocaleString()} km</td>
+                        <td>${v.lastServiceDate ? new Date(v.lastServiceDate).toLocaleDateString() : '—'}</td>
+                        <td>
+                            <div class="table-actions">
+                                <button class="btn-secondary btn-sm" onclick="openEditModal(${v.id})">Edit</button>
+                                <button class="btn-danger btn-sm" onclick="openConfirm(${v.id})">Delete</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add Vehicle';
+            document.getElementById('submitBtn').textContent = 'Add Vehicle';
+            document.getElementById('vehicleForm').reset();
+            document.getElementById('vehicleId').value = '';
+            document.getElementById('vehicleModal').classList.add('show');
+        }
+
+        async function openEditModal(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const vehicles = await response.json();
+                const v = vehicles.find(x => x.id === id);
+                if (!v) return showAlert('Vehicle not found.', 'error');
+
+                document.getElementById('modalTitle').textContent = 'Edit Vehicle';
+                document.getElementById('submitBtn').textContent = 'Update Vehicle';
+                document.getElementById('vehicleId').value = v.id;
+                document.getElementById('licensePlate').value = v.licensePlate;
+                document.getElementById('model').value = v.model;
+                document.getElementById('year').value = v.year;
+                document.getElementById('mileage').value = v.mileage;
+                document.getElementById('vin').value = v.vin || '';
+                document.getElementById('lastServiceDate').value = v.lastServiceDate ? v.lastServiceDate.split('T')[0] : '';
+                document.getElementById('vehicleModal').classList.add('show');
+            } catch (error) {
+                showAlert('Failed to load vehicle data.', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('vehicleModal').classList.remove('show');
+        }
+
+        async function handleVehicleSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('vehicleId').value;
+            const isEdit = !!id;
+
+            const body = {
+                licensePlate: document.getElementById('licensePlate').value.trim(),
+                model: document.getElementById('model').value.trim(),
+                year: parseInt(document.getElementById('year').value),
+                mileage: parseInt(document.getElementById('mileage').value),
+                vin: document.getElementById('vin').value.trim() || null,
+                lastServiceDate: document.getElementById('lastServiceDate').value || null
+            };
+
+            if (!body.licensePlate || !body.model) {
+                return showAlert('License Plate and Model are required.', 'error');
+            }
+            if (!body.vin) {
+                return showAlert('VIN is required.', 'error');
+            }
+            if (isNaN(body.year) || body.year < 1900 || body.year > 2100) {
+                return showAlert('Please enter a valid year between 1900 and 2100.', 'error');
+            }
+            if (isNaN(body.mileage) || body.mileage < 0) {
+                return showAlert('Please enter a valid mileage (0 or more).', 'error');
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = isEdit ? 'Updating...' : 'Adding...';
+
+            try {
+                const url = isEdit ? `${API_BASE_URL}/customer/vehicles/${id}` : `${API_BASE_URL}/customer/vehicles`;
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || (isEdit ? 'Vehicle updated.' : 'Vehicle added.'), 'success');
+                    closeModal();
+                    loadVehicles();
+                } else {
+                    let errorMsg = data.message || 'Operation failed.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEdit ? 'Update Vehicle' : 'Add Vehicle';
+            }
+        }
+
+        function openConfirm(id) {
+            deleteVehicleId = id;
+            document.getElementById('confirmOverlay').classList.add('show');
+        }
+
+        function closeConfirm() {
+            deleteVehicleId = null;
+            document.getElementById('confirmOverlay').classList.remove('show');
+        }
+
+        async function confirmDelete() {
+            if (!deleteVehicleId) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles/${deleteVehicleId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Vehicle deleted.', 'success');
+                    closeConfirm();
+                    loadVehicles();
+                } else {
+                    showAlert(data.message || 'Failed to delete vehicle.', 'error');
+                    closeConfirm();
+                }
+            } catch (error) {
+                showAlert('Network error.', 'error');
+                closeConfirm();
+            }
+        }
+
+        // Load on page ready
+        loadVehicles();
+}
+
+if (page === 'book-appointment') {
+let cancelAppointmentId = null;
+        let vehiclesCache = [];
+
+        // ── Flatpickr instance ──────────────────────────────────────
+        let datePicker = null;
+
+        function initDatePicker(selectedDate = null) {
+            if (datePicker) {
+                datePicker.destroy();
+                datePicker = null;
+            }
+
+            // Minimum = now + 5 minutes buffer so the UTC comparison always passes
+            const minDate = new Date();
+            minDate.setMinutes(minDate.getMinutes() + 5);
+
+            datePicker = flatpickr('#appointmentDateDisplay', {
+                enableTime: true,
+                dateFormat: 'D, d M Y  ·  h:i K',   // display format (pretty)
+                minDate: minDate,
+                minuteIncrement: 15,
+                defaultHour: 9,
+                defaultMinute: 0,
+                disableMobile: true,
+                defaultDate: selectedDate || null,
+                // Prevent the required validation from complaining on empty
+                onChange: function(selectedDates) {
+                    if (selectedDates.length > 0) {
+                        document.getElementById('appointmentDateDisplay').setCustomValidity('');
+                    }
+                }
+            });
+        }
+
+        // ── Alerts ─────────────────────────────────────────────────
+
+        // ── Load vehicles for the dropdown ─────────────────────────
+        async function loadVehiclesDropdown() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/vehicles`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    vehiclesCache = await response.json();
+                    const select = document.getElementById('vehicleId');
+                    select.innerHTML = '<option value="">-- Choose a vehicle --</option>';
+                    vehiclesCache.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.id;
+                        opt.textContent = `${v.model} (${v.licensePlate})`;
+                        select.appendChild(opt);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load vehicles for dropdown.');
+            }
+        }
+
+        // ── Load appointments table ─────────────────────────────────
+        async function loadAppointments() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('appointmentsTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load appointments.');
+
+                const appointments = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (appointments.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('appointmentsTable').style.display = 'block';
+                const tbody = document.getElementById('appointmentsBody');
+                tbody.innerHTML = '';
+
+                appointments.forEach(a => {
+                    const tr = document.createElement('tr');
+                    const statusClass = getStatusClass(a.status);
+                    // Backend enum value is 'Scheduled' (not 'Pending')
+                    const canEdit = a.status.toLowerCase() === 'scheduled';
+
+                    // Find vehicle label from cache
+                    const vehicle = vehiclesCache.find(v => v.id === a.vehicleId);
+                    const vehicleLabel = vehicle
+                        ? `${vehicle.model} (${vehicle.licensePlate})`
+                        : `#${a.vehicleId}`;
+
+                    tr.innerHTML = `
+                        <td>#${a.id}</td>
+                        <td>${vehicleLabel}</td>
+                        <td>${new Date(a.appointmentDate).toLocaleString()}</td>
+                        <td>${a.description || '—'}</td>
+                        <td><span class="status-badge ${statusClass}">${a.status}</span></td>
+                        <td>
+                            <div class="table-actions">
+                                ${canEdit ? `<button class="btn-secondary btn-sm" onclick="openEditModal(${a.id})">Edit</button>` : ''}
+                                ${canEdit ? `<button class="btn-danger btn-sm" onclick="openConfirm(${a.id})">Cancel</button>` : ''}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        // ── Open Add Modal ──────────────────────────────────────────
+        function openAddModal() {
+            if (vehiclesCache.length === 0) {
+                showAlert('Please add a vehicle first before booking an appointment.', 'error');
+                return;
+            }
+            document.getElementById('modalTitle').textContent = 'Book Appointment';
+            document.getElementById('submitBtn').textContent = 'Book Appointment';
+            document.getElementById('appointmentForm').reset();
+            document.getElementById('appointmentId').value = '';
+            document.getElementById('vehicleSelectGroup').style.display = 'flex';
+            document.getElementById('appointmentDateDisplay').value = '';
+
+            initDatePicker();
+            document.getElementById('appointmentModal').classList.add('show');
+        }
+
+        // ── Open Edit Modal ─────────────────────────────────────────
+        async function openEditModal(id) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const appointments = await response.json();
+                const a = appointments.find(x => x.id === id);
+                if (!a) return showAlert('Appointment not found.', 'error');
+
+                document.getElementById('modalTitle').textContent = 'Edit Appointment';
+                document.getElementById('submitBtn').textContent = 'Update Appointment';
+                document.getElementById('appointmentId').value = a.id;
+                document.getElementById('vehicleId').value = a.vehicleId;
+                document.getElementById('vehicleSelectGroup').style.display = 'none';
+                document.getElementById('description').value = a.description || '';
+
+                // Pre-populate the picker with the existing date (UTC → local)
+                const existingDate = new Date(a.appointmentDate);
+                initDatePicker(existingDate);
+
+                document.getElementById('appointmentModal').classList.add('show');
+            } catch (error) {
+                showAlert('Failed to load appointment data.', 'error');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('appointmentModal').classList.remove('show');
+            if (datePicker) {
+                datePicker.destroy();
+                datePicker = null;
+            }
+        }
+
+        // ── Submit Handler ──────────────────────────────────────────
+        async function handleAppointmentSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('appointmentId').value;
+            const isEdit = !!id;
+
+            // Get the selected date from Flatpickr
+            const selectedDates = datePicker ? datePicker.selectedDates : [];
+            if (selectedDates.length === 0) {
+                return showAlert('Please select an appointment date and time.', 'error');
+            }
+
+            const localDate = selectedDates[0];
+
+            // Double-check it's actually in the future (guard against edge cases)
+            if (localDate <= new Date()) {
+                return showAlert('Appointment date must be in the future.', 'error');
+            }
+
+            // ✅ Fix: send UTC ISO string so backend DateTime.UtcNow comparison works correctly
+            const appointmentDate = localDate.toISOString();
+            const description = document.getElementById('description').value.trim() || null;
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = isEdit ? 'Updating...' : 'Booking...';
+
+            try {
+                let url, method, body;
+
+                if (isEdit) {
+                    url = `${API_BASE_URL}/customer/appointments/${id}`;
+                    method = 'PUT';
+                    body = { appointmentDate, description };
+                } else {
+                    const vehicleId = parseInt(document.getElementById('vehicleId').value);
+                    if (!vehicleId) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Book Appointment';
+                        return showAlert('Please select a vehicle.', 'error');
+                    }
+                    url = `${API_BASE_URL}/customer/book-appointment`;
+                    method = 'POST';
+                    body = { vehicleId, appointmentDate, description };
+                }
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || (isEdit ? 'Appointment updated.' : 'Appointment booked!'), 'success');
+                    closeModal();
+                    loadAppointments();
+                } else {
+                    let errorMsg = data.message || 'Operation failed.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEdit ? 'Update Appointment' : 'Book Appointment';
+            }
+        }
+
+        // ── Cancel Confirm ──────────────────────────────────────────
+        function openConfirm(id) {
+            cancelAppointmentId = id;
+            document.getElementById('confirmOverlay').classList.add('show');
+        }
+
+        function closeConfirm() {
+            cancelAppointmentId = null;
+            document.getElementById('confirmOverlay').classList.remove('show');
+        }
+
+        async function confirmCancel() {
+            if (!cancelAppointmentId) return;
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/appointments/${cancelAppointmentId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Appointment cancelled.', 'success');
+                    closeConfirm();
+                    loadAppointments();
+                } else {
+                    showAlert(data.message || 'Failed to cancel appointment.', 'error');
+                    closeConfirm();
+                }
+            } catch (error) {
+                showAlert('Network error.', 'error');
+                closeConfirm();
+            }
+        }
+
+        // ── Init ────────────────────────────────────────────────────
+        // Sequential: wait for vehicles to load before rendering appointments,
+        // so vehiclesCache is populated when we look up vehicle names in loadAppointments().
+        async function init() {
+            await loadVehiclesDropdown();
+            loadAppointments();
+        }
+        init();
+}
+
+if (page === 'purchase-history') {
+
+        async function loadHistory() {
+            document.getElementById('loadingState').style.display = 'block';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/history`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load history.');
+
+                const history = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                const hasPurchases = history.purchases && history.purchases.length > 0;
+                const hasAppointments = history.appointments && history.appointments.length > 0;
+                const hasPartRequests = history.partRequests && history.partRequests.length > 0;
+
+                if (!hasPurchases && !hasAppointments && !hasPartRequests) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                // Stats
+                document.getElementById('statsRow').style.display = 'grid';
+                document.getElementById('totalPurchases').textContent = history.purchases ? history.purchases.length : 0;
+                document.getElementById('totalVehicles').textContent = history.vehicles ? history.vehicles.length : 0;
+                document.getElementById('totalAppointments').textContent = history.appointments ? history.appointments.length : 0;
+
+                let totalSpent = 0;
+                if (history.purchases) {
+                    history.purchases.forEach(p => { totalSpent += p.finalAmount; });
+                }
+                document.getElementById('totalSpent').textContent = 'Rs. ' + totalSpent.toLocaleString();
+
+                // Purchases Table
+                if (hasPurchases) {
+                    document.getElementById('purchasesSection').style.display = 'block';
+                    const tbody = document.getElementById('purchasesBody');
+                    tbody.innerHTML = '';
+                    history.purchases.forEach(p => {
+                        // Build a readable list of parts purchased
+                        let partsHtml = '—';
+                        if (p.items && p.items.length > 0) {
+                            partsHtml = p.items.map(item =>
+                                `<span style="display:block; white-space:nowrap;">
+                                    <strong>${item.partName}</strong>
+                                    &times;${item.quantity}
+                                    <span style="color:#888;"> @ Rs.${item.salePrice.toLocaleString()}</span>
+                                </span>`
+                            ).join('');
+                        }
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${p.id}</td>
+                            <td>${new Date(p.saleDate).toLocaleDateString()}</td>
+                            <td style="max-width:240px;">${partsHtml}</td>
+                            <td>Rs. ${p.totalAmount.toLocaleString()}</td>
+                            <td>Rs. ${p.discountAmount.toLocaleString()}</td>
+                            <td>Rs. ${p.finalAmount.toLocaleString()}</td>
+                            <td><span class="status-badge ${p.isPaid ? 'status-paid' : 'status-pending'}">${p.isPaid ? 'Paid' : 'Unpaid'}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Appointments Table
+                if (hasAppointments) {
+                    // Build a vehicle lookup map from the vehicles in the history response
+                    const vehicleMap = {};
+                    if (history.vehicles) {
+                        history.vehicles.forEach(v => {
+                            vehicleMap[v.id] = `${v.model} (${v.licensePlate})`;
+                        });
+                    }
+
+                    document.getElementById('appointmentsSection').style.display = 'block';
+                    const tbody = document.getElementById('appointmentsHistBody');
+                    tbody.innerHTML = '';
+                    history.appointments.forEach(a => {
+                        const vehicleLabel = vehicleMap[a.vehicleId] || `#${a.vehicleId}`;
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${a.id}</td>
+                            <td>${vehicleLabel}</td>
+                            <td>${new Date(a.appointmentDate).toLocaleString()}</td>
+                            <td>${a.description || '\u2014'}</td>
+                            <td><span class="status-badge ${getStatusClass(a.status)}">${a.status}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Part Requests Table
+                if (hasPartRequests) {
+                    document.getElementById('partRequestsSection').style.display = 'block';
+                    const tbody = document.getElementById('partReqHistBody');
+                    tbody.innerHTML = '';
+                    history.partRequests.forEach(r => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>#${r.id}</td>
+                            <td><strong>${r.partName}</strong></td>
+                            <td>${r.description || '<span style="color:#888">—</span>'}</td>
+                            <td>${new Date(r.requestDate).toLocaleDateString()}</td>
+                            <td><span class="status-badge ${getPartRequestStatusClass(r.status)}">${r.status}</span></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        // Load on page ready
+        loadHistory();
+}
+
+if (page === 'request-parts') {
+
+        async function loadRequests() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('requestsTable').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/part-requests`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load part requests.');
+
+                const requests = await response.json();
+                document.getElementById('loadingState').style.display = 'none';
+
+                if (requests.length === 0) {
+                    document.getElementById('emptyState').style.display = 'block';
+                    return;
+                }
+
+                document.getElementById('requestsTable').style.display = 'block';
+                const tbody = document.getElementById('requestsBody');
+                tbody.innerHTML = '';
+
+                requests.forEach(r => {
+                    const tr = document.createElement('tr');
+                    const statusClass = getPartRequestStatusClass(r.status);
+                    tr.innerHTML = `
+                        <td>#${r.id}</td>
+                        <td><strong>${r.partName}</strong></td>
+                        <td>${r.description || '<span style="color:#888">—</span>'}</td>
+                        <td>${new Date(r.requestDate).toLocaleDateString()}</td>
+                        <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function openRequestModal() {
+            document.getElementById('requestForm').reset();
+            document.getElementById('requestModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('requestModal').classList.remove('show');
+        }
+
+        async function handleRequestSubmit(e) {
+            e.preventDefault();
+
+            const partName = document.getElementById('partName').value.trim();
+            const description = document.getElementById('partDescription').value.trim();
+
+            if (!partName) {
+                return showAlert('Part name is required.', 'error');
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/part-requests`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ partName, description: description || null })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Part request submitted successfully.', 'success');
+                    closeModal();
+                    loadRequests();
+                } else {
+                    let errorMsg = data.message || 'Failed to submit request.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Request';
+            }
+        }
+
+        // Load on page ready
+        loadRequests();
+}
+
+if (page === 'profile') {
+let profileData = null;
+
+        async function loadProfileData() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('profileWrapper').style.display = 'none';
+
+            try {
+                // Fetch profile and history together to populate both columns
+                const [profileRes, historyRes] = await Promise.all([
+                    fetch(`${API_BASE_URL}/customer/profile`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE_URL}/customer/history`, { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+
+                if (!profileRes.ok) throw new Error('Failed to load profile.');
+                if (!historyRes.ok) throw new Error('Failed to load history.');
+
+                profileData = await profileRes.json();
+                const historyData = await historyRes.json();
+
+                document.getElementById('loadingState').style.display = 'none';
+                
+                renderProfile();
+                renderActivity(historyData);
+                
+                document.getElementById('profileWrapper').style.display = 'grid';
+
+            } catch (error) {
+                document.getElementById('loadingState').style.display = 'none';
+                showAlert(error.message || 'Network error.', 'error');
+            }
+        }
+
+        function renderProfile() {
+            const name    = profileData.name || '';
+            const email   = profileData.email || '';
+            const phone   = profileData.phoneNumber || '';
+            const address = profileData.address || '';
+
+            // Hero card
+            document.getElementById('avatarCircle').textContent = getInitials(name);
+            document.getElementById('heroName').textContent  = name  || '—';
+            document.getElementById('heroEmail').textContent = email || '—';
+            document.getElementById('chipSince').textContent = profileData.registrationDate
+                ? new Date(profileData.registrationDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+                : '—';
+            document.getElementById('chipSpent').textContent =
+                'Rs. ' + (profileData.totalServiceSpent || 0).toLocaleString();
+
+            const set = (id, val) => {
+                const el = document.getElementById(id);
+                if (val) {
+                    el.textContent = val;
+                    el.className = 'field-value';
+                } else {
+                    el.textContent = 'Not provided';
+                    el.className = 'field-value muted';
+                }
+            };
+
+            set('viewName',    name);
+            set('viewEmail',   email);
+            set('viewPhone',   phone);
+            set('viewAddress', address);
+        }
+
+        function renderActivity(history) {
+            const vehiclesCount = history.vehicles ? history.vehicles.length : 0;
+            const appointmentsCount = history.appointments ? history.appointments.length : 0;
+            const requestsCount = history.partRequests ? history.partRequests.length : 0;
+            const purchasesCount = history.purchases ? history.purchases.length : 0;
+
+            document.getElementById('statVehicles').textContent = vehiclesCount;
+            document.getElementById('statAppointments').textContent = appointmentsCount;
+            document.getElementById('statRequests').textContent = requestsCount;
+            document.getElementById('statPurchases').textContent = purchasesCount;
+
+            // Vehicle lookup map for appointment list
+            const vehicleMap = {};
+            if (history.vehicles) {
+                history.vehicles.forEach(v => {
+                    vehicleMap[v.id] = v.model;
+                });
+            }
+
+            // Render recent appointments (up to 3)
+            const listEl = document.getElementById('recentAppointmentsList');
+            if (appointmentsCount > 0) {
+                listEl.innerHTML = '';
+                const recent = history.appointments.slice().reverse().slice(0, 3);
+                
+                recent.forEach(a => {
+                    const vehicleName = vehicleMap[a.vehicleId] || `Vehicle #${a.vehicleId}`;
+                    const d = new Date(a.appointmentDate);
+                    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    
+                    const item = document.createElement('div');
+                    item.className = 'recent-item';
+                    item.innerHTML = `
+                        <div class="recent-item-info">
+                            <div class="recent-item-title">${vehicleName} Service</div>
+                            <div class="recent-item-date">${dateStr}</div>
+                        </div>
+                        <div class="recent-item-status status-badge ${getStatusClass(a.status)}">${a.status}</div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            } else {
+                listEl.innerHTML = '<div class="recent-empty">No recent appointments.</div>';
+            }
+        }
+
+        function toggleEditMode() {
+            if (!profileData) return;
+
+            document.getElementById('editName').value         = profileData.name        || '';
+            document.getElementById('editEmailDisplay').textContent = profileData.email || '—';
+            document.getElementById('editPhone').value        = profileData.phoneNumber || '';
+            document.getElementById('editAddress').value      = profileData.address     || '';
+
+            document.getElementById('profileView').style.display = 'none';
+            document.getElementById('profileEdit').style.display = 'block';
+        }
+
+        function cancelEdit() {
+            document.getElementById('profileEdit').style.display = 'none';
+            document.getElementById('profileView').style.display = 'block';
+        }
+
+        async function handleProfileSubmit(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('editName').value.trim();
+            if (!name) {
+                return showAlert('Name is required.', 'error');
+            }
+
+            const body = {
+                name,
+                phoneNumber: document.getElementById('editPhone').value.trim() || null,
+                address:     document.getElementById('editAddress').value.trim() || null
+            };
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/customer/profile`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Profile updated successfully.', 'success');
+                    cancelEdit();
+                    loadProfileData(); // refresh all display data
+                } else {
+                    let errorMsg = data.message || 'Failed to update profile.';
+                    if (data.errors) {
+                        const firstError = Object.values(data.errors)[0][0];
+                        errorMsg = firstError;
+                    }
+                    showAlert(errorMsg, 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Changes';
+            }
+        }
+
+        // Load on page ready
+        loadProfileData();
+}

@@ -52,7 +52,7 @@ if (loginForm) {
                         } else if (user.roles && user.roles.includes('Staff')) {
                             window.location.href = '../dashboards/staff/sales.html';
                         } else {
-                            window.location.href = '../dashboards/customer/my-vehicles.html';
+                            window.location.href = '../dashboards/customer/html/my-vehicles.html';
                         }
                     } else {
                         showMessage(msgContainer, 'Failed to retrieve user profile.', true);

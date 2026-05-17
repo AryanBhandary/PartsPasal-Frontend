@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase History - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../../dashboard.css">
+    <link rel="stylesheet" href="../css/customer.css">
+    <script src="../../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;" data-page="purchase-history">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2></a>
+                </div>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html" ><img class="nav-icon" src="../../../icons/my_vehicles.svg" alt="">My Vehicles</a>
+                <a href="book-appointment.html" ><img class="nav-icon" src="../../../icons/book_appointment.svg" alt="">Book Appointment</a>
+                <a href="purchase-history.html" class="active"><img class="nav-icon" src="../../../icons/purchase_history.svg" alt="">Purchase History</a>
+                <a href="request-parts.html" ><img class="nav-icon" src="../../../icons/request_parts.svg" alt="">Request Parts</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../../icons/profile.svg" alt="">Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Purchase History</h1>
+                    <p class="hero-subtitle">View your complete service and purchase history.</p>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="statsRow" class="stats-row" style="display:none;">
+                <div class="stat-card">
+                    <div class="stat-label">Total Purchases</div>
+                    <div class="stat-value" id="totalPurchases">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Spent</div>
+                    <div class="stat-value" id="totalSpent">Rs. 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Vehicles</div>
+                    <div class="stat-value" id="totalVehicles">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Appointments</div>
+                    <div class="stat-value" id="totalAppointments">0</div>
+                </div>
+            </div>
+
+            <div id="loadingState" class="loading-spinner">Loading history...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>No purchase history found.</p>
+            </div>
+
+            <!-- Purchases Table -->
+            <div id="purchasesSection" class="history-section">
+                <h2 class="history-section-title">Purchases</h2>
+                <div class="data-table-container history-table-spaced">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date</th>
+                                <th>Parts Purchased</th>
+                                <th>Total Amount</th>
+                                <th>Discount</th>
+                                <th>Final Amount</th>
+                                <th>Payment</th>
+                            </tr>
+                        </thead>
+                        <tbody id="purchasesBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Appointments History -->
+            <div id="appointmentsSection" class="history-section">
+                <h2 class="history-section-title">Appointment History</h2>
+                <div class="data-table-container history-table-spaced">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Vehicle</th>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appointmentsHistBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Part Requests History -->
+            <div id="partRequestsSection" class="history-section">
+                <h2 class="history-section-title">Part Requests</h2>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Part Name</th>
+                                <th>Description</th>
+                                <th>Request Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="partReqHistBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+<script src="../script/customer.js"></script>
+</body>
+</html>

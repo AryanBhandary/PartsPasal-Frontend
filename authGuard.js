@@ -1,9 +1,31 @@
 (async function() {
     const API_BASE_URL = 'http://localhost:5211/api';
     const token = localStorage.getItem('token');
-    
+
+    const authGuardScript = document.querySelector('script[src*="authGuard.js"]');
+    const authBase = authGuardScript
+        ? authGuardScript.getAttribute('src').replace(/authGuard\.js(\?.*)?$/, '')
+        : '../../';
+
+    function loginUrl() {
+        return authBase + 'auth/login.html';
+    }
+
+    function redirectForRole(role) {
+        const path = window.location.pathname;
+        const inCustomerHtml = path.includes('/customer/html/');
+
+        if (role === 'Admin') {
+            window.location.href = inCustomerHtml ? '../../admin/dashboard.html' : '../admin/dashboard.html';
+        } else if (role === 'Staff') {
+            window.location.href = inCustomerHtml ? '../../staff/sales.html' : '../staff/sales.html';
+        } else {
+            window.location.href = inCustomerHtml ? 'my-vehicles.html' : '../customer/html/my-vehicles.html';
+        }
+    }
+
     if (!token) {
-        window.location.href = '../../auth/login.html';
+        window.location.href = loginUrl();
         return;
     }
 
@@ -16,35 +38,36 @@
 
         if (!response.ok) {
             localStorage.removeItem('token');
-            window.location.href = '../../auth/login.html';
+            window.location.href = loginUrl();
             return;
         }
 
         const user = await response.json();
-        
-        // Find the required role for this page
+
         const scriptTag = document.querySelector('script[src*="authGuard.js"]');
         const requiredRole = scriptTag ? scriptTag.getAttribute('data-required-role') : null;
-        
+
         if (requiredRole && (!user.roles || !user.roles.includes(requiredRole))) {
-            // User does not have the required role for this page, redirect to their proper dashboard
             if (user.roles.includes('Admin')) {
-                window.location.href = '../admin/dashboard.html';
+                redirectForRole('Admin');
             } else if (user.roles.includes('Staff')) {
-                window.location.href = '../staff/sales.html';
+                redirectForRole('Staff');
             } else {
-                window.location.href = '../customer/my-vehicles.html';
+                redirectForRole('Customer');
             }
         }
     } catch (error) {
         console.error("Auth verification failed", error);
         localStorage.removeItem('token');
-        window.location.href = '../../auth/login.html';
+        window.location.href = loginUrl();
     }
 })();
 
-// Global logout function
 window.logout = function() {
+    const authGuardScript = document.querySelector('script[src*="authGuard.js"]');
+    const authBase = authGuardScript
+        ? authGuardScript.getAttribute('src').replace(/authGuard\.js(\?.*)?$/, '')
+        : '../../';
     localStorage.removeItem('token');
-    window.location.href = '../../auth/login.html';
-}
+    window.location.href = authBase + 'auth/login.html';
+};

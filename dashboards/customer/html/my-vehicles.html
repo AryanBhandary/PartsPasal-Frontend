@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Vehicles - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../../dashboard.css">
+    <link rel="stylesheet" href="../css/customer.css">
+    <script src="../../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;" data-page="my-vehicles">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2></a>
+                </div>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html" class="active"><img class="nav-icon" src="../../../icons/my_vehicles.svg" alt="">My Vehicles</a>
+                <a href="book-appointment.html" ><img class="nav-icon" src="../../../icons/book_appointment.svg" alt="">Book Appointment</a>
+                <a href="purchase-history.html" ><img class="nav-icon" src="../../../icons/purchase_history.svg" alt="">Purchase History</a>
+                <a href="request-parts.html" ><img class="nav-icon" src="../../../icons/request_parts.svg" alt="">Request Parts</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../../icons/profile.svg" alt="">Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">My Vehicles</h1>
+                    <p class="hero-subtitle">Manage your registered vehicles.</p>
+                </div>
+                <button class="btn-primary" onclick="openAddModal()">+ Add Vehicle</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading vehicles...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>You haven't added any vehicles yet.</p>
+                <button class="btn-primary" onclick="openAddModal()">Add Your First Vehicle</button>
+            </div>
+
+            <div id="vehiclesTable" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>License Plate</th>
+                            <th>Model</th>
+                            <th>Year</th>
+                            <th>VIN</th>
+                            <th>Mileage</th>
+                            <th>Last Service</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehiclesBody"></tbody>
+                </table>
+            </div>
+
+            <!-- Add/Edit Modal -->
+            <div id="vehicleModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2 id="modalTitle">Add Vehicle</h2>
+                    <form id="vehicleForm" onsubmit="handleVehicleSubmit(event)">
+                        <input type="hidden" id="vehicleId">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="licensePlate">License Plate *</label>
+                                <input type="text" id="licensePlate" placeholder="e.g. BA 1 PA 1234" maxlength="20" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="model">Model *</label>
+                                <input type="text" id="model" placeholder="e.g. Honda Civic" maxlength="100" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="year">Year *</label>
+                                <input type="number" id="year" placeholder="e.g. 2020" min="1900" max="2100" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="mileage">Mileage (km) *</label>
+                                <input type="number" id="mileage" placeholder="e.g. 45000" min="0" max="2000000" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="vin">VIN *</label>
+                            <input type="text" id="vin" placeholder="Vehicle Identification Number" maxlength="50" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="lastServiceDate">Last Service Date (Optional)</label>
+                            <input type="date" id="lastServiceDate">
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" class="btn-primary" id="submitBtn">Add Vehicle</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Delete Confirm -->
+            <div id="confirmOverlay" class="confirm-overlay">
+                <div class="confirm-card">
+                    <h3>Delete Vehicle</h3>
+                    <p>Are you sure you want to remove this vehicle? This action cannot be undone.</p>
+                    <div class="confirm-actions">
+                        <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+                        <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Delete</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+<script src="../script/customer.js"></script>
+</body>
+</html>

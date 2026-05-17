@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request Parts - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../../dashboard.css">
+    <link rel="stylesheet" href="../css/customer.css">
+    <script src="../../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;" data-page="request-parts">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2></a>
+                </div>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html" ><img class="nav-icon" src="../../../icons/my_vehicles.svg" alt="">My Vehicles</a>
+                <a href="book-appointment.html" ><img class="nav-icon" src="../../../icons/book_appointment.svg" alt="">Book Appointment</a>
+                <a href="purchase-history.html" ><img class="nav-icon" src="../../../icons/purchase_history.svg" alt="">Purchase History</a>
+                <a href="request-parts.html" class="active"><img class="nav-icon" src="../../../icons/request_parts.svg" alt="">Request Parts</a>
+                <a href="profile.html" ><img class="nav-icon" src="../../../icons/profile.svg" alt="">Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Request Parts</h1>
+                    <p class="hero-subtitle">Request specific parts and track your requests.</p>
+                </div>
+                <button class="btn-primary" onclick="openRequestModal()">+ New Request</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div id="loadingState" class="loading-spinner">Loading part requests...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>You haven't made any part requests yet.</p>
+                <button class="btn-primary" onclick="openRequestModal()">Submit Your First Request</button>
+            </div>
+
+            <div id="requestsTable" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Part Name</th>
+                            <th>Description</th>
+                            <th>Request Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- New Request Modal -->
+            <div id="requestModal" class="modal-overlay">
+                <div class="modal-card">
+                    <h2>Submit Part Request</h2>
+                    <form id="requestForm" onsubmit="handleRequestSubmit(event)">
+                        <div class="form-group">
+                            <label for="partName">Part Name *</label>
+                            <input type="text" id="partName" placeholder="e.g. Brake Pads" maxlength="150" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="partDescription">Description <span class="optional-label">(Optional)</span></label>
+                            <textarea id="partDescription" class="part-description-input" placeholder="Additional details, e.g. for Honda Civic 2020, front axle" maxlength="500"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                            <button type="submit" class="btn-primary" id="submitBtn">Submit Request</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+<script src="../script/customer.js"></script>
+</body>
+</html>
