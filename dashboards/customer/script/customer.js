@@ -868,11 +868,13 @@ let profileData = null;
             document.getElementById('profileView').style.display = 'none';
             document.getElementById('profileEdit').style.display = 'block';
         }
+        window.toggleEditMode = toggleEditMode;
 
         function cancelEdit() {
             document.getElementById('profileEdit').style.display = 'none';
             document.getElementById('profileView').style.display = 'block';
         }
+        window.cancelEdit = cancelEdit;
 
         async function handleProfileSubmit(e) {
             e.preventDefault();
@@ -923,6 +925,7 @@ let profileData = null;
                 saveBtn.textContent = 'Save Changes';
             }
         }
+        window.handleProfileSubmit = handleProfileSubmit;
 
         // Load on page ready
         loadProfileData();
