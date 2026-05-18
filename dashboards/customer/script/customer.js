@@ -153,6 +153,18 @@ let deleteVehicleId = null;
                 return showAlert('Please enter a valid mileage (0 or more).', 'error');
             }
 
+            if (body.lastServiceDate) {
+                const serviceDate = new Date(body.lastServiceDate);
+                const today = new Date();
+                today.setHours(23, 59, 59, 999); // Set time to end of day to avoid timezone/current time mismatch
+                if (serviceDate > today) {
+                    return showAlert('Last service date cannot be in the future.', 'error');
+                }
+                if (serviceDate.getFullYear() < body.year) {
+                    return showAlert(`Last service date cannot be before the vehicle's model year (${body.year}).`, 'error');
+                }
+            }
+
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
             submitBtn.textContent = isEdit ? 'Updating...' : 'Adding...';
