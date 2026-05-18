@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vendors - Admin</title>
+    <title>Vendors - Admin | Parts Pasal</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../styles.css">
     <link rel="stylesheet" href="../style/admin.css">
@@ -20,24 +20,423 @@
             </div>
             <div class="nav-section-title">Administration</div>
             <nav class="sidebar-nav">
-                <a href="dashboard.html" ><img class="nav-icon" src="../../../icons/dashboard.svg" alt="">Dashboard</a>
-                <a href="inventory.html" ><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Inventory</a>
+                <a href="dashboard.html"><img class="nav-icon" src="../../../icons/dashboard.svg" alt="">Dashboard</a>
+                <a href="inventory.html"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Inventory</a>
                 <a href="vendors.html" class="active"><img class="nav-icon" src="../../../icons/vendors.svg" alt="">Vendors</a>
-                <a href="purchase-invoices.html" ><img class="nav-icon" src="../../../icons/purchase_invoices.svg" alt="">Purchase Invoices</a>
-                <a href="staff-management.html" ><img class="nav-icon" src="../../../icons/staff_management.svg" alt="">Staff Management</a>
-                <a href="notifications.html" ><img class="nav-icon" src="../../../icons/notifications.svg" alt="">Notifications</a>
+                <a href="purchase-invoices.html"><img class="nav-icon" src="../../../icons/purchase_invoices.svg" alt="">Purchase Invoices</a>
+                <a href="staff-management.html"><img class="nav-icon" src="../../../icons/staff_management.svg" alt="">Staff Management</a>
+                <a href="notifications.html"><img class="nav-icon" src="../../../icons/notifications.svg" alt="">Notifications</a>
             </nav>
             <div class="sidebar-footer">
                 <button onclick="logout()" class="btn-logout">Logout</button>
             </div>
         </aside>
-        
+
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Vendors</h1>
-                <p class="hero-subtitle">This is the Vendors page for Admin.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Vendors</h1>
+                    <p class="hero-subtitle">Manage your supplier network</p>
+                </div>
+                <button class="btn-primary" id="btnAddVendor" onclick="openAddModal()">+ Add Vendor</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Total Vendors</div>
+                    <div class="stat-value" id="statTotal">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Parts Suppliers</div>
+                    <div class="stat-value" id="statParts" style="color:#22d3ee;">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Service Suppliers</div>
+                    <div class="stat-value" id="statServices" style="color:#a78bfa;">—</div>
+                </div>
+            </div>
+
+            <!-- Search bar -->
+            <div style="display:flex;gap:12px;width:100%;margin-bottom:20px;">
+                <input type="text" id="searchInput" placeholder="Search vendors by name, email, or category…"
+                    style="flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;font-family:inherit;outline:none;"
+                    oninput="renderTable()">
+            </div>
+
+            <!-- Table -->
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingSpinner">Loading vendors…</div>
+                <table class="data-table" id="vendorsTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Contact Person</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Category</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendorsTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <p>No vendors found.</p>
+                    <button class="btn-primary" onclick="openAddModal()">Add your first vendor</button>
+                </div>
             </div>
         </main>
     </div>
+
+    <!-- Vendor Form Modal -->
+    <div class="modal-overlay" id="vendorModal">
+        <div class="modal-card">
+            <h2 id="modalTitle">Add Vendor</h2>
+            <div id="modalAlert" class="alert-box"></div>
+            <form id="vendorForm" onsubmit="submitVendorForm(event)">
+                <input type="hidden" id="vendorId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vendorName">Vendor Name *</label>
+                        <input type="text" id="vendorName" placeholder="e.g. Nepal Auto Parts" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vendorContactPerson">Contact Person</label>
+                        <input type="text" id="vendorContactPerson" placeholder="e.g. Ram Sharma" maxlength="100">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="vendorPhone">Phone *</label>
+                        <input type="text" id="vendorPhone" placeholder="e.g. 9841000000" maxlength="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="vendorEmail">Email *</label>
+                        <input type="email" id="vendorEmail" placeholder="vendor@example.com" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="vendorAddress">Address</label>
+                    <textarea id="vendorAddress" placeholder="Kathmandu, Nepal" maxlength="300"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="vendorCategory">Category *</label>
+                    <select id="vendorCategory" required>
+                        <option value="">— Select Category —</option>
+                        <option value="1">Parts</option>
+                        <option value="2">Services</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="submitBtn">Add Vendor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Vendor Parts Panel Modal -->
+    <div class="modal-overlay" id="partsModal">
+        <div class="modal-card" style="max-width:680px;">
+            <h2 id="partsModalTitle">Vendor Parts</h2>
+            <div id="partsModalContent">
+                <div class="loading-spinner">Loading parts…</div>
+            </div>
+            <div class="form-actions" style="margin-top:16px;">
+                <button class="btn-secondary" onclick="closePartsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="confirm-overlay" id="confirmModal">
+        <div class="confirm-card">
+            <h3>Delete Vendor</h3>
+            <p id="confirmText">Are you sure you want to delete this vendor?</p>
+            <div class="confirm-actions">
+                <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5211/api';
+        let allVendors = [];
+        let deleteTargetId = null;
+
+        function getToken() { return localStorage.getItem('token'); }
+        function authHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${getToken()}`
+            };
+        }
+
+        function showAlert(msg, type = 'success') {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.className = `alert-box alert-${type}`;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+
+        function showModalAlert(msg, type = 'error') {
+            const box = document.getElementById('modalAlert');
+            box.textContent = msg;
+            box.className = `alert-box alert-${type}`;
+            box.style.display = 'block';
+        }
+
+        function clearModalAlert() {
+            document.getElementById('modalAlert').style.display = 'none';
+        }
+
+        function escHtml(str) {
+            return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function categoryLabel(cat) {
+            const map = { 'Parts': '#22d3ee', 'Services': '#a78bfa' };
+            const color = map[cat] || '#888';
+            return `<span style="color:${color};font-weight:600;">${escHtml(cat)}</span>`;
+        }
+
+        async function loadVendors() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/vendors`, {
+                    headers: { 'Authorization': `Bearer ${getToken()}` }
+                });
+                if (!res.ok) throw new Error();
+                allVendors = await res.json();
+                updateStats();
+                renderTable();
+            } catch {
+                document.getElementById('loadingSpinner').textContent = 'Failed to load vendors. Is the backend running?';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('statTotal').textContent = allVendors.length;
+            document.getElementById('statParts').textContent = allVendors.filter(v => v.category === 'Parts').length;
+            document.getElementById('statServices').textContent = allVendors.filter(v => v.category === 'Services').length;
+        }
+
+        function renderTable() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allVendors.filter(v =>
+                v.name.toLowerCase().includes(search) ||
+                (v.email || '').toLowerCase().includes(search) ||
+                (v.category || '').toLowerCase().includes(search) ||
+                (v.contactPerson || '').toLowerCase().includes(search)
+            );
+
+            document.getElementById('loadingSpinner').style.display = 'none';
+
+            if (filtered.length === 0) {
+                document.getElementById('vendorsTable').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('vendorsTable').style.display = 'table';
+
+            const tbody = document.getElementById('vendorsTableBody');
+            tbody.innerHTML = '';
+            filtered.forEach(v => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>#${v.id}</td>
+                    <td><strong>${escHtml(v.name)}</strong></td>
+                    <td>${escHtml(v.contactPerson || '—')}</td>
+                    <td>${escHtml(v.phone)}</td>
+                    <td>${escHtml(v.email)}</td>
+                    <td>${categoryLabel(v.category)}</td>
+                    <td>
+                        <div class="table-actions">
+                            <button class="btn-secondary btn-sm" onclick="viewVendorParts(${v.id}, '${escHtml(v.name)}')">Parts</button>
+                            <button class="btn-secondary btn-sm" onclick="openEditModal(${v.id})">Edit</button>
+                            <button class="btn-danger btn-sm" onclick="openConfirmDelete(${v.id}, '${escHtml(v.name)}')">Delete</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add Vendor';
+            document.getElementById('vendorId').value = '';
+            document.getElementById('vendorForm').reset();
+            document.getElementById('submitBtn').textContent = 'Add Vendor';
+            clearModalAlert();
+            document.getElementById('vendorModal').classList.add('show');
+        }
+
+        function openEditModal(id) {
+            const v = allVendors.find(x => x.id === id);
+            if (!v) return;
+            document.getElementById('modalTitle').textContent = 'Edit Vendor';
+            document.getElementById('vendorId').value = v.id;
+            document.getElementById('vendorName').value = v.name;
+            document.getElementById('vendorContactPerson').value = v.contactPerson || '';
+            document.getElementById('vendorPhone').value = v.phone;
+            document.getElementById('vendorEmail').value = v.email;
+            document.getElementById('vendorAddress').value = v.address || '';
+            // Map category string back to enum int
+            const catMap = { 'Parts': '1', 'Services': '2' };
+            document.getElementById('vendorCategory').value = catMap[v.category] || '';
+            document.getElementById('submitBtn').textContent = 'Save Changes';
+            clearModalAlert();
+            document.getElementById('vendorModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('vendorModal').classList.remove('show');
+        }
+
+        async function submitVendorForm(e) {
+            e.preventDefault();
+            clearModalAlert();
+            const id = document.getElementById('vendorId').value;
+            const payload = {
+                name: document.getElementById('vendorName').value,
+                contactPerson: document.getElementById('vendorContactPerson').value || null,
+                phone: document.getElementById('vendorPhone').value,
+                email: document.getElementById('vendorEmail').value,
+                address: document.getElementById('vendorAddress').value || null,
+                category: parseInt(document.getElementById('vendorCategory').value)
+            };
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving…';
+
+            try {
+                let res;
+                if (id) {
+                    res = await fetch(`${API_BASE_URL}/vendors/${id}`, {
+                        method: 'PUT',
+                        headers: authHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    res = await fetch(`${API_BASE_URL}/vendors`, {
+                        method: 'POST',
+                        headers: authHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+                }
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showModalAlert(data.message || `Error ${res.status}`);
+                    return;
+                }
+                closeModal();
+                showAlert(data.message || (id ? 'Vendor updated.' : 'Vendor added.'), 'success');
+                await loadVendors();
+            } catch {
+                showModalAlert('Network error. Make sure the backend is running.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = id ? 'Save Changes' : 'Add Vendor';
+            }
+        }
+
+        async function viewVendorParts(id, name) {
+            document.getElementById('partsModalTitle').textContent = `Parts from ${name}`;
+            document.getElementById('partsModalContent').innerHTML = '<div class="loading-spinner">Loading parts…</div>';
+            document.getElementById('partsModal').classList.add('show');
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/vendors/${id}/parts`, {
+                    headers: { 'Authorization': `Bearer ${getToken()}` }
+                });
+                if (!res.ok) throw new Error();
+                const parts = await res.json();
+
+                if (!parts || parts.length === 0) {
+                    document.getElementById('partsModalContent').innerHTML =
+                        '<div class="empty-state"><p>No parts associated with this vendor.</p></div>';
+                    return;
+                }
+
+                let html = `<div class="data-table-container" style="margin-top:8px;">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th>ID</th><th>Name</th><th>Category</th>
+                            <th>Price (Rs.)</th><th>Stock</th>
+                        </tr></thead>
+                        <tbody>`;
+                parts.forEach(p => {
+                    html += `<tr>
+                        <td>#${p.id}</td>
+                        <td>${escHtml(p.name)}</td>
+                        <td>${escHtml(p.category)}</td>
+                        <td>Rs. ${Number(p.price).toLocaleString('en-NP', {minimumFractionDigits:2})}</td>
+                        <td>${p.stockQuantity}</td>
+                    </tr>`;
+                });
+                html += '</tbody></table></div>';
+                document.getElementById('partsModalContent').innerHTML = html;
+            } catch {
+                document.getElementById('partsModalContent').innerHTML =
+                    '<div class="alert-box alert-error" style="display:block;">Failed to load vendor parts.</div>';
+            }
+        }
+
+        function closePartsModal() {
+            document.getElementById('partsModal').classList.remove('show');
+        }
+
+        function openConfirmDelete(id, name) {
+            deleteTargetId = id;
+            document.getElementById('confirmText').textContent =
+                `Are you sure you want to delete vendor "${name}"? This cannot be undone.`;
+            document.getElementById('confirmModal').classList.add('show');
+        }
+
+        function closeConfirm() {
+            deleteTargetId = null;
+            document.getElementById('confirmModal').classList.remove('show');
+        }
+
+        async function confirmDelete() {
+            if (!deleteTargetId) return;
+            const btn = document.getElementById('confirmDeleteBtn');
+            btn.disabled = true;
+            btn.textContent = 'Deleting…';
+            try {
+                const res = await fetch(`${API_BASE_URL}/vendors/${deleteTargetId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${getToken()}` }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showAlert(data.message || 'Failed to delete vendor.', 'error');
+                } else {
+                    showAlert(data.message || 'Vendor deleted.', 'success');
+                    await loadVendors();
+                }
+            } catch {
+                showAlert('Network error.', 'error');
+            } finally {
+                closeConfirm();
+                btn.disabled = false;
+                btn.textContent = 'Delete';
+            }
+        }
+
+        // Close on overlay click
+        document.getElementById('vendorModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+        document.getElementById('partsModal').addEventListener('click', function(e) { if (e.target === this) closePartsModal(); });
+        document.getElementById('confirmModal').addEventListener('click', function(e) { if (e.target === this) closeConfirm(); });
+
+        loadVendors();
+    </script>
 </body>
 </html>
