@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Parts - Customer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../style/customer.css">
+    <script src="../../../authGuard.js" data-required-role="Customer"></script>
+</head>
+<body style="display: block;" data-page="available-parts">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2>
+                </div>
+                <span class="role-badge">Customer</span>
+            </div>
+            <div class="nav-section-title">Customer Portal</div>
+            <nav class="sidebar-nav">
+                <a href="my-vehicles.html"><img class="nav-icon" src="../../../icons/my_vehicles.svg" alt="">My Vehicles</a>
+                <a href="book-appointment.html"><img class="nav-icon" src="../../../icons/book_appointment.svg" alt="">Book Appointment</a>
+                <a href="purchase-history.html"><img class="nav-icon" src="../../../icons/purchase_history.svg" alt="">Purchase History</a>
+                <a href="available-parts.html" class="active"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Available Parts</a>
+                <a href="request-parts.html"><img class="nav-icon" src="../../../icons/request_parts.svg" alt="">Request Parts</a>
+                <a href="profile.html"><img class="nav-icon" src="../../../icons/profile.svg" alt="">Profile</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Available Parts</h1>
+                    <p class="hero-subtitle">Browse all in-stock parts available for purchase or repair.</p>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div style="display:flex;gap:12px;width:100%;margin-bottom:20px;">
+                <input type="text" id="searchInput" placeholder="Search parts by name or category…"
+                    style="flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;font-family:inherit;outline:none;"
+                    oninput="window.renderAvailablePartsTable()">
+            </div>
+
+            <div id="loadingState" class="loading-spinner">Loading parts...</div>
+
+            <div id="emptyState" class="empty-state" style="display:none;">
+                <p>No available parts found matching your criteria.</p>
+            </div>
+
+            <div id="partsTableContainer" class="data-table-container" style="display:none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Part Name</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Price (Rs.)</th>
+                            <th>Stock Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="partsBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <script src="../script/customer.js"></script>
+</body>
+</html>

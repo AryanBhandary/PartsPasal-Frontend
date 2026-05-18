@@ -21,10 +21,10 @@ function getStatusClass(status) {
 
 function getPartRequestStatusClass(status) {
     const s = status.toLowerCase().replace(/\s+/g, '');
-    if (s === 'pending') return 'status-pending';
-    if (s === 'approved' || s === 'fulfilled' || s === 'completed') return 'status-approved';
-    if (s === 'rejected') return 'status-rejected';
-    if (s === 'inprogress') return 'status-inprogress';
+    if (s === 'requested' || s === 'pending') return 'status-pending';
+    if (s === 'ordered' || s === 'inprogress') return 'status-inprogress';
+    if (s === 'arrived' || s === 'approved' || s === 'fulfilled' || s === 'completed') return 'status-confirmed';
+    if (s === 'cancelled' || s === 'rejected') return 'status-cancelled';
     return 'status-pending';
 }
 
@@ -686,16 +686,16 @@ if (page === 'request-parts') {
             }
         }
 
-        function openRequestModal() {
+        window.openRequestModal = function() {
             document.getElementById('requestForm').reset();
             document.getElementById('requestModal').classList.add('show');
         }
 
-        function closeModal() {
+        window.closeModal = function() {
             document.getElementById('requestModal').classList.remove('show');
         }
 
-        async function handleRequestSubmit(e) {
+        window.handleRequestSubmit = async function(e) {
             e.preventDefault();
 
             const partName = document.getElementById('partName').value.trim();
@@ -926,4 +926,76 @@ let profileData = null;
 
         // Load on page ready
         loadProfileData();
+}
+
+// ==========================================
+// PAGE: AVAILABLE PARTS
+// ==========================================
+if (page === 'available-parts') {
+    let allAvailableParts = [];
+
+    async function loadAvailableParts() {
+        document.getElementById('loadingState').style.display = 'block';
+        document.getElementById('partsTableContainer').style.display = 'none';
+        document.getElementById('emptyState').style.display = 'none';
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/parts/available`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+
+            if (!response.ok) throw new Error('Failed to load parts.');
+
+            allAvailableParts = await response.json();
+            document.getElementById('loadingState').style.display = 'none';
+            window.renderAvailablePartsTable();
+        } catch (error) {
+            document.getElementById('loadingState').style.display = 'none';
+            showAlert(error.message || 'Network error.', 'error');
+        }
+    }
+
+    window.renderAvailablePartsTable = function() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        
+        const filteredParts = allAvailableParts.filter(p => 
+            p.name.toLowerCase().includes(query) || 
+            p.category.toLowerCase().includes(query) ||
+            (p.description && p.description.toLowerCase().includes(query))
+        );
+
+        if (filteredParts.length === 0) {
+            document.getElementById('partsTableContainer').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'block';
+            return;
+        }
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('partsTableContainer').style.display = 'block';
+        
+        const tbody = document.getElementById('partsBody');
+        tbody.innerHTML = '';
+
+        filteredParts.forEach(p => {
+            const tr = document.createElement('tr');
+            
+            // For customers, we only care if it's in stock or not, but the endpoint only returns in-stock anyway.
+            // Still, we show the quantity nicely or just "In Stock".
+            const stockStatus = p.stockQuantity > 0 
+                ? `<span class="status-badge" style="background:#064e3b;color:#34d399;">In Stock</span>` 
+                : `<span class="status-badge status-cancelled">Out of Stock</span>`;
+
+            tr.innerHTML = `
+                <td><strong>${p.name}</strong></td>
+                <td><span class="status-badge status-inprogress">${p.category}</span></td>
+                <td>${p.description || '<span style="color:#888">—</span>'}</td>
+                <td><strong>Rs. ${p.price.toFixed(2)}</strong></td>
+                <td>${stockStatus}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Load on page ready
+    loadAvailableParts();
 }

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Part - Admin | Parts Pasal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../style/admin.css">
+    <script src="../../../authGuard.js" data-required-role="Admin"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
+                </div>
+                <span class="role-badge">Admin</span>
+            </div>
+            <div class="nav-section-title">Administration</div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html"><img class="nav-icon" src="../../../icons/dashboard.svg" alt="">Dashboard</a>
+                <a href="add-part.html" class="active"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Add Part</a>
+                <a href="inventory.html"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Inventory</a>
+                <a href="vendors.html"><img class="nav-icon" src="../../../icons/vendors.svg" alt="">Vendors</a>
+                <a href="purchase-invoices.html"><img class="nav-icon" src="../../../icons/purchase_invoices.svg" alt="">Purchase Invoices</a>
+                <a href="staff-management.html"><img class="nav-icon" src="../../../icons/staff_management.svg" alt="">Staff Management</a>
+                <a href="notifications.html"><img class="nav-icon" src="../../../icons/notifications.svg" alt="">Notifications</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Parts Catalog</h1>
+                    <p class="hero-subtitle">Register and manage parts that the company buys and sells</p>
+                </div>
+                <button class="btn-primary" onclick="openRegisterModal()">+ Register New Part</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Search -->
+            <div style="display:flex;gap:12px;width:100%;margin-bottom:20px;">
+                <input type="text" id="searchInput" placeholder="Search parts by name or category…"
+                    style="flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;font-family:inherit;outline:none;"
+                    oninput="renderPartsTable()">
+            </div>
+
+            <!-- Parts Catalog Table -->
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingSpinner">Loading parts…</div>
+                <table class="data-table" id="partsTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Price (Rs.)</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="partsTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <p>No parts registered yet.</p>
+                    <button class="btn-primary" onclick="openRegisterModal()">Register your first part</button>
+                </div>
+            </div>
+
+            <!-- Customer Part Requests Table -->
+            <h2 style="font-size:18px;font-weight:600;margin-top:40px;margin-bottom:16px;color:#e5e5e5;">Customer Part Requests</h2>
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingRequestsSpinner">Loading requests…</div>
+                <table class="data-table" id="requestsTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>Req ID</th>
+                            <th>Requested Part Name</th>
+                            <th>Description</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyRequestsState" style="display:none;">
+                    <p>No part requests found.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Register / Edit Part Modal -->
+    <div class="modal-overlay" id="partModal">
+        <div class="modal-card" style="max-width:600px;">
+            <h2 id="partModalTitle">Register New Part</h2>
+            <div id="modalAlert" class="alert-box"></div>
+            <form id="partForm" onsubmit="submitPartForm(event)">
+                <input type="hidden" id="partId">
+                <input type="hidden" id="sourceRequestId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="partName">Part Name *</label>
+                        <input type="text" id="partName" placeholder="e.g. Brake Pad" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="partCategory">Category *</label>
+                        <input type="text" id="partCategory" placeholder="e.g. Brakes" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="partDescription">Description</label>
+                    <textarea id="partDescription" placeholder="Optional description…" maxlength="500"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="partPrice">Price (Rs.) *</label>
+                        <input type="number" id="partPrice" placeholder="0.00" min="0" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="partMinThreshold">Min Stock Threshold</label>
+                        <input type="number" id="partMinThreshold" placeholder="10" min="0" value="10">
+                    </div>
+                </div>
+                <div class="form-group" id="vendorGroup">
+                    <label for="partVendor">Supplied By (Vendor) *</label>
+                    <select id="partVendor" required>
+                        <option value="">— Select Vendor —</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closePartModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="submitBtn">Register Part</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="confirm-overlay" id="confirmModal">
+        <div class="confirm-card">
+            <h3>Delete Part from System</h3>
+            <p id="confirmText">Are you sure? This will permanently remove this part from the catalog and all records.</p>
+            <div class="confirm-actions">
+                <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDeletePart()">Delete Permanently</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/add-part.js"></script>
+</body>
+</html>

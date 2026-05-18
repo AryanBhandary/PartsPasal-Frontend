@@ -14,13 +14,14 @@
         <aside class="sidebar">
             <div class="sidebar-header">
                 <div class="logo-container">
-                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt=""></a>
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
                 </div>
                 <span class="role-badge">Admin</span>
             </div>
             <div class="nav-section-title">Administration</div>
             <nav class="sidebar-nav">
                 <a href="dashboard.html"><img class="nav-icon" src="../../../icons/dashboard.svg" alt="">Dashboard</a>
+                <a href="add-part.html"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Add Part</a>
                 <a href="inventory.html" class="active"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Inventory</a>
                 <a href="vendors.html"><img class="nav-icon" src="../../../icons/vendors.svg" alt="">Vendors</a>
                 <a href="purchase-invoices.html"><img class="nav-icon" src="../../../icons/purchase_invoices.svg" alt="">Purchase Invoices</a>
@@ -36,15 +37,15 @@
             <div class="page-header">
                 <div class="hero-section">
                     <h1 class="hero-title">Inventory</h1>
-                    <p class="hero-subtitle">Manage parts stock and catalog</p>
+                    <p class="hero-subtitle">Manage stock levels</p>
                 </div>
-                <button class="btn-primary" id="btnAddPart" onclick="openAddModal()">+ Add Part</button>
+                <button class="btn-primary" onclick="openAddPartModal()">+ Add Part to Inventory</button>
             </div>
 
             <div id="alertBox" class="alert-box"></div>
 
             <!-- Stats Row -->
-            <div class="stats-row" id="statsRow">
+            <div class="stats-row">
                 <div class="stat-card">
                     <div class="stat-label">Total Parts</div>
                     <div class="stat-value" id="statTotal">—</div>
@@ -63,7 +64,7 @@
                 </div>
             </div>
 
-            <!-- Search/Filter bar -->
+            <!-- Search -->
             <div style="display:flex;gap:12px;width:100%;margin-bottom:20px;">
                 <input type="text" id="searchInput" placeholder="Search parts by name or category…"
                     style="flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;font-family:inherit;outline:none;"
@@ -71,8 +72,8 @@
             </div>
 
             <!-- Table -->
-            <div class="data-table-container" id="tableContainer">
-                <div class="loading-spinner" id="loadingSpinner">Loading parts…</div>
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingSpinner">Loading inventory…</div>
                 <table class="data-table" id="partsTable" style="display:none;">
                     <thead>
                         <tr>
@@ -89,306 +90,86 @@
                     <tbody id="partsTableBody"></tbody>
                 </table>
                 <div class="empty-state" id="emptyState" style="display:none;">
-                    <p>No parts found.</p>
-                    <button class="btn-primary" onclick="openAddModal()">Add your first part</button>
+                    <p>No parts in inventory.</p>
+                    <a href="add-part.html" class="btn-primary">Register a part first</a>
                 </div>
             </div>
         </main>
     </div>
 
-    <!-- Add / Edit Part Modal -->
-    <div class="modal-overlay" id="partModal">
-        <div class="modal-card">
-            <h2 id="modalTitle">Add Part</h2>
-            <div id="modalAlert" class="alert-box"></div>
-            <form id="partForm" onsubmit="submitPartForm(event)">
-                <input type="hidden" id="partId">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="partName">Part Name *</label>
-                        <input type="text" id="partName" placeholder="e.g. Brake Pad" maxlength="150" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="partCategory">Category *</label>
-                        <input type="text" id="partCategory" placeholder="e.g. Brakes" maxlength="100" required>
-                    </div>
+    <!-- Add Part to Inventory Modal -->
+    <div class="modal-overlay" id="addPartModal">
+        <div class="modal-card" style="max-width:480px;">
+            <h2>Add Part to Inventory</h2>
+            <p style="color:#a3a3a3;font-size:13px;margin-bottom:16px;">Select a registered part and set the initial stock quantity.</p>
+            <div id="addPartModalAlert" class="alert-box"></div>
+            <form id="addPartForm" onsubmit="submitAddPart(event)">
+                <div class="form-group">
+                    <label for="selectPart">Part *</label>
+                    <select id="selectPart" required onchange="onPartSelected()">
+                        <option value="">— Select Part —</option>
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label for="partDescription">Description</label>
-                    <textarea id="partDescription" placeholder="Optional description…" maxlength="500"></textarea>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="partPrice">Price (Rs.) *</label>
-                        <input type="number" id="partPrice" placeholder="0.00" min="0" step="0.01" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="partStock">Stock Quantity *</label>
-                        <input type="number" id="partStock" placeholder="0" min="0" required>
-                    </div>
+                    <label for="selectVendor">Vendor (Supplier) *</label>
+                    <select id="selectVendor" required>
+                        <option value="">— Select Vendor —</option>
+                    </select>
                 </div>
                 <div class="form-group">
-                    <label for="partMinThreshold">Min Stock Threshold</label>
-                    <input type="number" id="partMinThreshold" placeholder="10" min="0" value="10">
+                    <label for="addPartQty">Quantity *</label>
+                    <input type="number" id="addPartQty" placeholder="e.g. 50" min="1" required oninput="updateAddPartTotal()">
+                </div>
+                <div style="background:#111;border:1px solid #333;border-radius:8px;padding:14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:13px;color:#a3a3a3;">Invoice Total</span>
+                    <span style="font-size:18px;font-weight:700;color:#22d3ee;" id="addPartTotal">Rs. 0.00</span>
                 </div>
                 <div class="form-actions">
-                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
-                    <button type="submit" class="btn-primary" id="submitBtn">Save Part</button>
+                    <button type="button" class="btn-secondary" onclick="closeAddPartModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="addPartSubmitBtn">Add & Generate Invoice</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Delete Confirm Modal -->
+    <!-- Add Stock Modal (quantity only) -->
+    <div class="modal-overlay" id="stockModal">
+        <div class="modal-card" style="max-width:440px;">
+            <h2>Add Stock</h2>
+            <p id="stockPartInfo" style="color:#a3a3a3;font-size:14px;margin-bottom:16px;"></p>
+            <div id="stockModalAlert" class="alert-box"></div>
+            <form id="stockForm" onsubmit="submitAddStock(event)">
+                <input type="hidden" id="stockPartId">
+                <input type="hidden" id="stockPartPrice">
+                <input type="hidden" id="stockVendorId">
+                <div class="form-group">
+                    <label for="stockQty">Quantity to Add *</label>
+                    <input type="number" id="stockQty" placeholder="e.g. 25" min="1" required oninput="updateStockTotal()">
+                </div>
+                <div style="background:#111;border:1px solid #333;border-radius:8px;padding:14px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;">
+                    <span style="font-size:13px;color:#a3a3a3;">Invoice Total</span>
+                    <span style="font-size:18px;font-weight:700;color:#22d3ee;" id="stockTotalPreview">Rs. 0.00</span>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeStockModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="stockSubmitBtn">Add Stock & Generate Invoice</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Remove Confirm Modal -->
     <div class="confirm-overlay" id="confirmModal">
         <div class="confirm-card">
-            <h3>Delete Part</h3>
-            <p id="confirmText">Are you sure you want to delete this part? This action cannot be undone.</p>
+            <h3>Remove from Inventory</h3>
+            <p id="confirmText">Are you sure you want to remove this part from the inventory? This will set its stock to 0. It will remain in the catalog.</p>
             <div class="confirm-actions">
                 <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
-                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Delete</button>
+                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmRemoveFromInventory()">Remove</button>
             </div>
         </div>
     </div>
 
-    <script>
-        const API_BASE_URL = 'http://localhost:5211/api';
-        let allParts = [];
-        let deleteTargetId = null;
-
-        function getToken() {
-            return localStorage.getItem('token');
-        }
-
-        function authHeaders() {
-            return {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${getToken()}`
-            };
-        }
-
-        function showAlert(msg, type = 'success') {
-            const box = document.getElementById('alertBox');
-            box.textContent = msg;
-            box.className = `alert-box alert-${type}`;
-            box.style.display = 'block';
-            setTimeout(() => { box.style.display = 'none'; }, 4000);
-        }
-
-        function showModalAlert(msg, type = 'error') {
-            const box = document.getElementById('modalAlert');
-            box.textContent = msg;
-            box.className = `alert-box alert-${type}`;
-            box.style.display = 'block';
-        }
-
-        function clearModalAlert() {
-            const box = document.getElementById('modalAlert');
-            box.style.display = 'none';
-        }
-
-        async function loadParts() {
-            try {
-                const res = await fetch(`${API_BASE_URL}/parts`, {
-                    headers: { 'Authorization': `Bearer ${getToken()}` }
-                });
-                if (!res.ok) throw new Error('Failed to load parts');
-                allParts = await res.json();
-                updateStats();
-                renderTable();
-            } catch (err) {
-                document.getElementById('loadingSpinner').textContent = 'Failed to load parts. Is the backend running?';
-            }
-        }
-
-        function updateStats() {
-            document.getElementById('statTotal').textContent = allParts.length;
-            document.getElementById('statLowStock').textContent = allParts.filter(p => p.stockQuantity > 0 && p.stockQuantity <= p.minStockThreshold).length;
-            document.getElementById('statOutOfStock').textContent = allParts.filter(p => p.stockQuantity === 0).length;
-            const cats = new Set(allParts.map(p => p.category));
-            document.getElementById('statCategories').textContent = cats.size;
-        }
-
-        function renderTable() {
-            const search = document.getElementById('searchInput').value.toLowerCase();
-            const filtered = allParts.filter(p =>
-                p.name.toLowerCase().includes(search) ||
-                p.category.toLowerCase().includes(search)
-            );
-
-            document.getElementById('loadingSpinner').style.display = 'none';
-
-            if (filtered.length === 0) {
-                document.getElementById('partsTable').style.display = 'none';
-                document.getElementById('emptyState').style.display = 'block';
-                return;
-            }
-
-            document.getElementById('emptyState').style.display = 'none';
-            document.getElementById('partsTable').style.display = 'table';
-
-            const tbody = document.getElementById('partsTableBody');
-            tbody.innerHTML = '';
-            filtered.forEach(p => {
-                let stockStatus = '';
-                if (p.stockQuantity === 0) {
-                    stockStatus = '<span class="status-badge status-cancelled">Out of Stock</span>';
-                } else if (p.stockQuantity <= p.minStockThreshold) {
-                    stockStatus = '<span class="status-badge status-pending">Low Stock</span>';
-                } else {
-                    stockStatus = '<span class="status-badge status-confirmed">In Stock</span>';
-                }
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>#${p.id}</td>
-                    <td>${escHtml(p.name)}</td>
-                    <td>${escHtml(p.category)}</td>
-                    <td>Rs. ${Number(p.price).toLocaleString('en-NP', {minimumFractionDigits:2})}</td>
-                    <td>${p.stockQuantity}</td>
-                    <td>${p.minStockThreshold}</td>
-                    <td>${stockStatus}</td>
-                    <td>
-                        <div class="table-actions">
-                            <button class="btn-secondary btn-sm" onclick="openEditModal(${p.id})">Edit</button>
-                            <button class="btn-danger btn-sm" onclick="openConfirmDelete(${p.id}, '${escHtml(p.name)}')">Delete</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        function escHtml(str) {
-            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-        }
-
-        function openAddModal() {
-            document.getElementById('modalTitle').textContent = 'Add Part';
-            document.getElementById('partId').value = '';
-            document.getElementById('partForm').reset();
-            document.getElementById('partMinThreshold').value = '10';
-            document.getElementById('submitBtn').textContent = 'Add Part';
-            clearModalAlert();
-            document.getElementById('partModal').classList.add('show');
-        }
-
-        function openEditModal(id) {
-            const part = allParts.find(p => p.id === id);
-            if (!part) return;
-            document.getElementById('modalTitle').textContent = 'Edit Part';
-            document.getElementById('partId').value = part.id;
-            document.getElementById('partName').value = part.name;
-            document.getElementById('partCategory').value = part.category;
-            document.getElementById('partDescription').value = part.description || '';
-            document.getElementById('partPrice').value = part.price;
-            document.getElementById('partStock').value = part.stockQuantity;
-            document.getElementById('partMinThreshold').value = part.minStockThreshold;
-            document.getElementById('submitBtn').textContent = 'Save Changes';
-            clearModalAlert();
-            document.getElementById('partModal').classList.add('show');
-        }
-
-        function closeModal() {
-            document.getElementById('partModal').classList.remove('show');
-        }
-
-        async function submitPartForm(e) {
-            e.preventDefault();
-            clearModalAlert();
-            const id = document.getElementById('partId').value;
-            const payload = {
-                name: document.getElementById('partName').value,
-                category: document.getElementById('partCategory').value,
-                description: document.getElementById('partDescription').value || null,
-                price: parseFloat(document.getElementById('partPrice').value),
-                stockQuantity: parseInt(document.getElementById('partStock').value),
-                minStockThreshold: parseInt(document.getElementById('partMinThreshold').value) || 10
-            };
-
-            const submitBtn = document.getElementById('submitBtn');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Saving…';
-
-            try {
-                let res;
-                if (id) {
-                    res = await fetch(`${API_BASE_URL}/parts/${id}`, {
-                        method: 'PUT',
-                        headers: authHeaders(),
-                        body: JSON.stringify(payload)
-                    });
-                } else {
-                    res = await fetch(`${API_BASE_URL}/parts`, {
-                        method: 'POST',
-                        headers: authHeaders(),
-                        body: JSON.stringify(payload)
-                    });
-                }
-
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    showModalAlert(data.message || `Error ${res.status}`);
-                    return;
-                }
-
-                closeModal();
-                showAlert(data.message || (id ? 'Part updated.' : 'Part added.'), 'success');
-                await loadParts();
-            } catch (err) {
-                showModalAlert('Network error. Make sure the backend is running.');
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = id ? 'Save Changes' : 'Add Part';
-            }
-        }
-
-        function openConfirmDelete(id, name) {
-            deleteTargetId = id;
-            document.getElementById('confirmText').textContent = `Are you sure you want to delete "${name}"? This action cannot be undone.`;
-            document.getElementById('confirmModal').classList.add('show');
-        }
-
-        function closeConfirm() {
-            deleteTargetId = null;
-            document.getElementById('confirmModal').classList.remove('show');
-        }
-
-        async function confirmDelete() {
-            if (!deleteTargetId) return;
-            const btn = document.getElementById('confirmDeleteBtn');
-            btn.disabled = true;
-            btn.textContent = 'Deleting…';
-            try {
-                const res = await fetch(`${API_BASE_URL}/parts/${deleteTargetId}`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${getToken()}` }
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    showAlert(data.message || 'Failed to delete part.', 'error');
-                } else {
-                    showAlert(data.message || 'Part deleted.', 'success');
-                    await loadParts();
-                }
-            } catch {
-                showAlert('Network error.', 'error');
-            } finally {
-                closeConfirm();
-                btn.disabled = false;
-                btn.textContent = 'Delete';
-            }
-        }
-
-        // Close modals on overlay click
-        document.getElementById('partModal').addEventListener('click', function(e) {
-            if (e.target === this) closeModal();
-        });
-        document.getElementById('confirmModal').addEventListener('click', function(e) {
-            if (e.target === this) closeConfirm();
-        });
-
-        loadParts();
-    </script>
+    <script src="../script/inventory.js"></script>
 </body>
 </html>
