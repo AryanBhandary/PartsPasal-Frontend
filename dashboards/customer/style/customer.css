@@ -1,3 +1,6 @@
+/* Customer dashboard styles — imports shared layout, then customer-only rules */
+@import url('../../dashboard.css');
+
 /* ── Profile ── */
 .profile-wrapper {
     width: 100%;

@@ -14,9 +14,16 @@
     function redirectForRole(role) {
         const path = window.location.pathname;
         const inCustomerHtml = path.includes('/customer/html/');
+        const inAdminHtml = path.includes('/admin/html/');
 
         if (role === 'Admin') {
-            window.location.href = inCustomerHtml ? '../../admin/dashboard.html' : '../admin/dashboard.html';
+            if (inAdminHtml) {
+                window.location.href = 'dashboard.html';
+            } else if (inCustomerHtml) {
+                window.location.href = '../../admin/html/dashboard.html';
+            } else {
+                window.location.href = '../admin/html/dashboard.html';
+            }
         } else if (role === 'Staff') {
             window.location.href = inCustomerHtml ? '../../staff/sales.html' : '../staff/sales.html';
         } else {
