@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../style/admin.css">
+    <script src="../../../authGuard.js" data-required-role="Admin"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
+                </div>
+                <span class="role-badge">Admin</span>
+            </div>
+            <div class="nav-section-title">Administration</div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="active"><img class="nav-icon" src="../../../icons/dashboard.svg" alt="">Dashboard</a>
+                <a href="inventory.html"><img class="nav-icon" src="../../../icons/inventory.svg" alt="">Inventory</a>
+                <a href="vendors.html"><img class="nav-icon" src="../../../icons/vendors.svg" alt="">Vendors</a>
+                <a href="purchase-invoices.html"><img class="nav-icon" src="../../../icons/purchase_invoices.svg" alt="">Purchase Invoices</a>
+                <a href="staff-management.html"><img class="nav-icon" src="../../../icons/staff_management.svg" alt="">Staff Management</a>
+                <a href="notifications.html"><img class="nav-icon" src="../../../icons/notifications.svg" alt="">Notifications</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Dashboard</h1>
+                    <p class="hero-subtitle">Financial overview — sales and purchases.</p>
+                </div>
+            </div>
+
+            <p id="reportStatus" class="status-message"></p>
+
+            <div id="reportSummary" class="stats-row stats-row-single"></div>
+
+            <div class="charts-stack">
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3>Daily Report <span class="chart-subtitle">(today)</span></h3>
+                        <button type="button" class="btn-secondary btn-sm download-csv-btn" data-type="daily">Download CSV</button>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3>Monthly Report <span class="chart-subtitle">(current month)</span></h3>
+                        <button type="button" class="btn-secondary btn-sm download-csv-btn" data-type="monthly">Download CSV</button>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                </section>
+
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3>Yearly Report <span class="chart-subtitle">(all time)</span></h3>
+                        <button type="button" class="btn-secondary btn-sm download-csv-btn" data-type="yearly">Download CSV</button>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="yearlyChart"></canvas>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="../script/dashboard.js"></script>
+</body>
+</html>

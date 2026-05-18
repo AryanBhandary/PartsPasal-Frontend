@@ -1,0 +1,78 @@
+/* Admin dashboard styles — imports shared layout, then admin-only rules */
+@import url('../../dashboard.css');
+
+/* Financial reports & dashboard charts */
+.status-message {
+    min-height: 20px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.status-message.success {
+    color: #22c55e;
+}
+
+.status-message.error {
+    color: #ef4444;
+}
+
+.charts-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+}
+
+.chart-section {
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.chart-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+}
+
+.chart-subtitle {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.chart-wrapper {
+    position: relative;
+    height: 300px;
+}
+
+.stats-row-single {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 16px;
+    overflow-x: auto;
+    margin-bottom: 28px;
+}
+
+.stats-row-single .stat-card {
+    flex: 1 1 0;
+    min-width: 160px;
+}
+
+.chart-header .btn-sm {
+    padding: 8px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+}

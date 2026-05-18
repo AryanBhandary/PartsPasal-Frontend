@@ -48,7 +48,7 @@ if (loginForm) {
                     if (meResponse.ok) {
                         const user = await meResponse.json();
                         if (user.roles && user.roles.includes('Admin')) {
-                            window.location.href = '../dashboards/admin/dashboard.html';
+                            window.location.href = '../dashboards/admin/html/dashboard.html';
                         } else if (user.roles && user.roles.includes('Staff')) {
                             window.location.href = '../dashboards/staff/sales.html';
                         } else {
