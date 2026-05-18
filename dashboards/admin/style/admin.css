@@ -76,3 +76,24 @@
     font-size: 13px;
     white-space: nowrap;
 }
+
+/* ── General Star Icon (SVG Mask) ── */
+.star-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-color: #333;
+    -webkit-mask-image: url('../../../../icons/star.svg');
+    mask-image: url('../../../../icons/star.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    vertical-align: middle;
+}
+
+.star-icon.gold {
+    background-color: #eab308;
+    filter: drop-shadow(0 0 3px rgba(234, 179, 8, 0.5));
+}
+

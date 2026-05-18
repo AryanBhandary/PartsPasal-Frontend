@@ -514,3 +514,57 @@ span.flatpickr-weekday {
     resize: vertical;
     min-height: 80px;
 }
+
+/* ── Star Rating Picker ── */
+.star-rating-picker {
+    display: flex;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 4px;
+}
+
+.star-picker {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    background-color: #333;
+    -webkit-mask-image: url('../../../../icons/star.svg');
+    mask-image: url('../../../../icons/star.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.star-picker:hover {
+    transform: scale(1.2);
+}
+
+.star-picker.selected {
+    background-color: #eab308; /* vibrant gold */
+    filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.6));
+}
+
+/* ── General Star Icon (SVG Mask) ── */
+.star-icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background-color: #333;
+    -webkit-mask-image: url('../../../../icons/star.svg');
+    mask-image: url('../../../../icons/star.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    vertical-align: middle;
+}
+
+.star-icon.gold {
+    background-color: #eab308;
+    filter: drop-shadow(0 0 3px rgba(234, 179, 8, 0.5));
+}
+
+

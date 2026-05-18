@@ -61,6 +61,32 @@ async function loadAllReports() {
     try {
         const reports = await Promise.all(REPORT_TYPES.map(type => fetchReport(type)));
 
+        // Fetch store average rating
+        const token = getToken();
+        let averageRating = '—';
+        try {
+            const ratingResponse = await fetch(`${API_BASE_URL}/storereview/average`, {
+                headers: { Authorization: 'Bearer ' + token }
+            });
+            if (ratingResponse.ok) {
+                const ratingData = await ratingResponse.json();
+                averageRating = ratingData.averageRating || '—';
+            }
+        } catch (ratingErr) {
+            console.error('Failed to load average rating:', ratingErr);
+        }
+
+        // Set top-right rating display in page-header
+        const ratingEl = document.getElementById('adminStoreRating');
+        if (ratingEl) {
+            if (averageRating && averageRating.includes('⭐')) {
+                const numPart = averageRating.replace('⭐', '').trim();
+                ratingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 6px;"></span><span style="font-size: 20px; font-weight: 700; color: #fff; vertical-align: middle;">${numPart}</span>`;
+            } else {
+                ratingEl.innerHTML = `<span style="color: #64748b; font-size: 14px; font-weight: 500;">No ratings yet</span>`;
+            }
+        }
+
         REPORT_TYPES.forEach((type, index) => {
             renderChart(type, reports[index]);
         });

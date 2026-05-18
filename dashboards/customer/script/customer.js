@@ -944,6 +944,59 @@ let profileData = null;
             set('viewEmail',   email);
             set('viewPhone',   phone);
             set('viewAddress', address);
+
+            // Store reviews average and recent list
+            const avgRating = profileData.averageStoreRating || '—';
+            
+            const avgRatingEl = document.getElementById('averageStoreRating');
+            if (avgRatingEl) {
+                if (avgRating && avgRating.includes('⭐')) {
+                    const numPart = avgRating.replace('⭐', '').trim();
+                    avgRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 8px; vertical-align: middle;"></span><span style="vertical-align: middle;">${numPart}</span>`;
+                } else {
+                    avgRatingEl.textContent = avgRating;
+                }
+            }
+            
+            const topRatingEl = document.getElementById('companyStoreRatingTop');
+            if (topRatingEl) {
+                if (avgRating && avgRating.includes('⭐')) {
+                    const numPart = avgRating.replace('⭐', '').trim();
+                    topRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 6px;"></span><span style="font-size: 20px; font-weight: 700; color: #fff; vertical-align: middle;">${numPart}</span>`;
+                } else {
+                    topRatingEl.innerHTML = `<span style="color: #64748b; font-size: 14px; font-weight: 500;">No ratings yet</span>`;
+                }
+            }
+            
+            const reviewListEl = document.getElementById('recentStoreReviewsList');
+            if (profileData.recentStoreReviews && profileData.recentStoreReviews.length > 0) {
+                reviewListEl.innerHTML = '';
+                profileData.recentStoreReviews.forEach(r => {
+                    // Count number of emoji stars in ratingStars
+                    const starCount = (r.ratingStars.match(/⭐/g) || []).length;
+                    let starsHtml = '';
+                    for (let i = 1; i <= 5; i++) {
+                        if (i <= starCount) {
+                            starsHtml += `<span class="star-icon gold" style="margin-right: 2px;"></span>`;
+                        } else {
+                            starsHtml += `<span class="star-icon" style="margin-right: 2px;"></span>`;
+                        }
+                    }
+
+                    const item = document.createElement('div');
+                    item.className = 'recent-item';
+                    item.innerHTML = `
+                        <div class="recent-item-info">
+                            <div class="recent-item-title">${r.reviewerName}</div>
+                            <div class="recent-item-date">${new Date(r.reviewDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                        </div>
+                        <div style="display: flex; align-items: center; font-size: 16px;">${starsHtml}</div>
+                    `;
+                    reviewListEl.appendChild(item);
+                });
+            } else {
+                reviewListEl.innerHTML = '<div class="recent-empty">No reviews submitted yet.</div>';
+            }
         }
 
         function renderActivity(history) {
@@ -1061,6 +1114,63 @@ let profileData = null;
             }
         }
         window.handleProfileSubmit = handleProfileSubmit;
+
+        function setStarRating(rating) {
+            document.getElementById('storeReviewRating').value = rating;
+            const stars = document.querySelectorAll('#starRatingPicker .star-picker');
+            stars.forEach((star, idx) => {
+                if (idx < rating) {
+                    star.classList.add('selected');
+                } else {
+                    star.classList.remove('selected');
+                }
+            });
+        }
+        window.setStarRating = setStarRating;
+
+        async function handleStoreReviewSubmit(e) {
+            e.preventDefault();
+            const ratingVal = document.getElementById('storeReviewRating').value;
+            if (!ratingVal) {
+                return showAlert('Please select a star rating first.', 'error');
+            }
+
+            const submitBtn = document.getElementById('submitReviewBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/storereview`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ rating: parseInt(ratingVal) })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(data.message || 'Store review submitted successfully.', 'success');
+                    // Reset star selection
+                    document.getElementById('storeReviewRating').value = '';
+                    const stars = document.querySelectorAll('#starRatingPicker .star-picker');
+                    stars.forEach(s => s.classList.remove('selected'));
+                    
+                    // Reload profile data to refresh average and list
+                    await loadProfileData();
+                } else {
+                    showAlert(data.message || 'Failed to submit review.', 'error');
+                }
+            } catch (error) {
+                showAlert('Network error. Make sure the backend is running.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Rating';
+            }
+        }
+        window.handleStoreReviewSubmit = handleStoreReviewSubmit;
 
         // Load on page ready
         loadProfileData();
