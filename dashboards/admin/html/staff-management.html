@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Staff Management - Admin</title>
+    <title>Staff Management - Admin | Parts Pasal</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../styles.css">
     <link rel="stylesheet" href="../style/admin.css">
@@ -34,11 +34,108 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Staff Management</h1>
-                <p class="hero-subtitle">This is the Staff Management page for Admin.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Staff Management</h1>
+                    <p class="hero-subtitle">Manage your workshop technicians, support staff, and administrative accounts</p>
+                </div>
+                <button class="btn-primary" id="btnRegisterStaff" onclick="openRegisterModal()">+ Register Staff</button>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label">Total Staff</div>
+                    <div class="stat-value" id="statTotal">—</div>
+                </div>
+            </div>
+
+            <!-- Search bar -->
+            <div style="display:flex;gap:12px;width:100%;margin-bottom:20px;">
+                <input type="text" id="searchInput" placeholder="Search staff members by name or email…"
+                    style="flex:1;background:#111;border:1px solid #333;border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;font-family:inherit;outline:none;"
+                    oninput="renderTable()">
+            </div>
+
+            <!-- Table -->
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingSpinner">Loading staff…</div>
+                <table class="data-table" id="staffTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <p>No staff members found.</p>
+                    <button class="btn-primary" onclick="openRegisterModal()">Register your first staff member</button>
+                </div>
             </div>
         </main>
     </div>
+
+    <!-- Staff Registration/Edit Modal -->
+    <div class="modal-overlay" id="staffModal">
+        <div class="modal-card">
+            <h2 id="modalTitle">Register Staff</h2>
+            <div id="modalAlert" class="alert-box"></div>
+            <form id="staffForm" onsubmit="submitStaffForm(event)">
+                <input type="hidden" id="staffId">
+                <div class="form-group">
+                    <label for="staffName">Full Name *</label>
+                    <input type="text" id="staffName" placeholder="e.g. Rajesh Hamal" maxlength="100" required>
+                </div>
+                
+                <div class="form-row" id="authFieldsRow">
+                    <div class="form-group">
+                        <label for="staffEmail">Email Address *</label>
+                        <input type="email" id="staffEmail" placeholder="staff@partspasal.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="staffPassword">Password *</label>
+                        <input type="password" id="staffPassword" placeholder="Minimum 6 characters" minlength="6">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="staffPhone">Phone Number *</label>
+                        <input type="text" id="staffPhone" placeholder="e.g. 9841000000" maxlength="20" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="staffAddress">Address (Optional)</label>
+                        <input type="text" id="staffAddress" placeholder="e.g. Lalitpur, Nepal" maxlength="200">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="submitBtn">Register Staff</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Confirm Modal -->
+    <div class="confirm-overlay" id="confirmModal">
+        <div class="confirm-card">
+            <h3>Remove Staff</h3>
+            <p id="confirmText">Are you sure you want to remove this staff member?</p>
+            <div class="confirm-actions">
+                <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+                <button class="btn-danger" id="confirmDeleteBtn" onclick="confirmDelete()">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/staff-management.js"></script>
 </body>
 </html>
