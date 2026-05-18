@@ -134,6 +134,7 @@ function renderSummary(yearlyReport) {
     summary.innerHTML = [
         statCard('Total Sales', formatMoney(yearlyReport.totalSales)),
         statCard('Total Purchases', formatMoney(yearlyReport.totalPurchases)),
+        statCard('Total Credit Amount', formatMoney(yearlyReport.totalCredit)),
         statCard('Sales Invoices', yearlyReport.salesInvoiceCount),
         statCard('Purchase Invoices', yearlyReport.purchaseInvoiceCount)
     ].join('');

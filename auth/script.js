@@ -50,7 +50,7 @@ if (loginForm) {
                         if (user.roles && user.roles.includes('Admin')) {
                             window.location.href = '../dashboards/admin/html/dashboard.html';
                         } else if (user.roles && user.roles.includes('Staff')) {
-                            window.location.href = '../dashboards/staff/sales.html';
+                            window.location.href = '../dashboards/staff/html/sales.html';
                         } else {
                             window.location.href = '../dashboards/customer/html/my-vehicles.html';
                         }

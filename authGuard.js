@@ -25,7 +25,7 @@
                 window.location.href = '../admin/html/dashboard.html';
             }
         } else if (role === 'Staff') {
-            window.location.href = inCustomerHtml ? '../../staff/sales.html' : '../staff/sales.html';
+            window.location.href = inCustomerHtml ? '../../staff/html/sales.html' : '../staff/html/sales.html';
         } else {
             window.location.href = inCustomerHtml ? 'my-vehicles.html' : '../customer/html/my-vehicles.html';
         }

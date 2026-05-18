@@ -6,6 +6,89 @@
     <title>Purchase History - Customer</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../styles.css">
+    <style>
+        /* Invoice Details Styling */
+        .invoice-bill {
+            font-family: inherit;
+            color: #fff;
+            padding: 16px;
+            background: #050505;
+            border: 1px dashed #444;
+            border-radius: 8px;
+        }
+        .invoice-header {
+            text-align: center;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+        }
+        .invoice-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #22d3ee;
+        }
+        .invoice-meta {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+        .invoice-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed #333;
+            padding-bottom: 16px;
+        }
+        .invoice-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .invoice-label {
+            color: #888;
+        }
+        .invoice-value {
+            font-weight: 500;
+        }
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-bottom: 16px;
+            border-bottom: 1px dashed #333;
+        }
+        .invoice-table th {
+            text-align: left;
+            color: #888;
+            padding: 8px 0;
+            border-bottom: 1px solid #222;
+        }
+        .invoice-table td {
+            padding: 8px 0;
+            color: #eee;
+        }
+        .invoice-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+            font-size: 13px;
+        }
+        .summary-row {
+            display: flex;
+            gap: 20px;
+            justify-content: space-between;
+            width: 180px;
+        }
+        .summary-label {
+            color: #888;
+        }
+        .summary-val {
+            font-weight: 600;
+        }
+    </style>
     <link rel="stylesheet" href="../style/customer.css">
     <script src="../../../authGuard.js" data-required-role="Customer"></script>
 </head>
@@ -52,6 +135,10 @@
                     <div class="stat-value" id="totalSpent">Rs. 0</div>
                 </div>
                 <div class="stat-card">
+                    <div class="stat-label">Credit Amount</div>
+                    <div class="stat-value" id="creditAmount">Rs. 0</div>
+                </div>
+                <div class="stat-card">
                     <div class="stat-label">Vehicles</div>
                     <div class="stat-value" id="totalVehicles">0</div>
                 </div>
@@ -81,6 +168,7 @@
                                 <th>Discount</th>
                                 <th>Final Amount</th>
                                 <th>Payment</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="purchasesBody"></tbody>
@@ -127,6 +215,20 @@
             </div>
         </main>
     </div>
-<script src="../script/customer.js"></script>
+
+    <!-- Invoice Details Modal -->
+    <div class="modal-overlay" id="invoiceModal">
+        <div class="modal-card" style="max-width: 520px;">
+            <h2>Sales Invoice Details</h2>
+            <div class="invoice-bill" id="invoiceBillContent" style="margin-top: 15px;">
+                <!-- Dynamic Bill Content -->
+            </div>
+            <div class="form-actions" style="margin-top:20px;">
+                <button class="btn-primary" onclick="closeInvoiceModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/customer.js"></script>
 </body>
 </html>

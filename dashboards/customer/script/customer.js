@@ -521,27 +521,25 @@ let cancelAppointmentId = null;
             }
         }
 
-        // ── Init ────────────────────────────────────────────────────
-        // Sequential: wait for vehicles to load before rendering appointments,
-        // so vehiclesCache is populated when we look up vehicle names in loadAppointments().
-        async function init() {
-            await loadVehiclesDropdown();
-            loadAppointments();
-        }
-
         // Expose functions to the window context so inline event handlers can access them
         window.openAddModal = openAddModal;
         window.openEditModal = openEditModal;
-        window.openConfirm = openConfirm;
         window.closeModal = closeModal;
-        window.closeConfirm = closeConfirm;
         window.handleAppointmentSubmit = handleAppointmentSubmit;
+        window.openConfirm = openConfirm;
+        window.closeConfirm = closeConfirm;
         window.confirmCancel = confirmCancel;
 
-        init();
+        // Load on page ready
+        async function initBookAppointment() {
+            await loadVehiclesDropdown();
+            await loadAppointments();
+        }
+        initBookAppointment();
 }
 
 if (page === 'purchase-history') {
+        let customerPurchasesCache = [];
 
         async function loadHistory() {
             document.getElementById('loadingState').style.display = 'block';
@@ -554,6 +552,7 @@ if (page === 'purchase-history') {
                 if (!response.ok) throw new Error('Failed to load history.');
 
                 const history = await response.json();
+                customerPurchasesCache = history.purchases || [];
                 document.getElementById('loadingState').style.display = 'none';
 
                 const hasPurchases = history.purchases && history.purchases.length > 0;
@@ -572,10 +571,18 @@ if (page === 'purchase-history') {
                 document.getElementById('totalAppointments').textContent = history.appointments ? history.appointments.length : 0;
 
                 let totalSpent = 0;
+                let creditAmount = 0;
                 if (history.purchases) {
-                    history.purchases.forEach(p => { totalSpent += p.finalAmount; });
+                    history.purchases.forEach(p => {
+                        if (p.isPaid) {
+                            totalSpent += p.finalAmount;
+                        } else {
+                            creditAmount += p.finalAmount;
+                        }
+                    });
                 }
                 document.getElementById('totalSpent').textContent = 'Rs. ' + totalSpent.toLocaleString();
+                document.getElementById('creditAmount').textContent = 'Rs. ' + creditAmount.toLocaleString();
 
                 // Purchases Table
                 if (hasPurchases) {
@@ -583,14 +590,12 @@ if (page === 'purchase-history') {
                     const tbody = document.getElementById('purchasesBody');
                     tbody.innerHTML = '';
                     history.purchases.forEach(p => {
-                        // Build a readable list of parts purchased
+                        // Build a readable list of parts purchased (names only)
                         let partsHtml = '—';
                         if (p.items && p.items.length > 0) {
                             partsHtml = p.items.map(item =>
-                                `<span style="display:block; white-space:nowrap;">
+                                `<span style="display:block;">
                                     <strong>${item.partName}</strong>
-                                    &times;${item.quantity}
-                                    <span style="color:#888;"> @ Rs.${item.salePrice.toLocaleString()}</span>
                                 </span>`
                             ).join('');
                         }
@@ -603,6 +608,9 @@ if (page === 'purchase-history') {
                             <td>Rs. ${p.discountAmount.toLocaleString()}</td>
                             <td>Rs. ${p.finalAmount.toLocaleString()}</td>
                             <td><span class="status-badge ${p.isPaid ? 'status-paid' : 'status-pending'}">${p.isPaid ? 'Paid' : 'Unpaid'}</span></td>
+                            <td>
+                                <button class="btn-secondary btn-sm" onclick="viewHistoryInvoice(${p.id})">View</button>
+                            </td>
                         `;
                         tbody.appendChild(tr);
                     });
@@ -628,7 +636,7 @@ if (page === 'purchase-history') {
                             <td>#${a.id}</td>
                             <td>${vehicleLabel}</td>
                             <td>${new Date(a.appointmentDate).toLocaleString()}</td>
-                            <td>${a.description || '\u2014'}</td>
+                            <td>${a.description || '—'}</td>
                             <td><span class="status-badge ${getStatusClass(a.status)}">${a.status}</span></td>
                         `;
                         tbody.appendChild(tr);
@@ -657,6 +665,101 @@ if (page === 'purchase-history') {
                 showAlert(error.message || 'Network error.', 'error');
             }
         }
+
+        // View invoice handler
+        function viewHistoryInvoice(id) {
+            const invoice = customerPurchasesCache.find(x => x.id === id);
+            if (!invoice) return;
+
+            const billBox = document.getElementById('invoiceBillContent');
+            const dateStr = new Date(invoice.saleDate).toLocaleString();
+
+            let itemsHtml = '';
+            if (invoice.items && invoice.items.length > 0) {
+                invoice.items.forEach(item => {
+                    const totalLine = item.salePrice * item.quantity;
+                    itemsHtml += `
+                        <tr>
+                            <td>${item.partName}</td>
+                            <td style="text-align: center;">${item.quantity}</td>
+                            <td style="text-align: right;">Rs. ${item.salePrice.toLocaleString()}</td>
+                            <td style="text-align: right; font-weight: 500;">Rs. ${totalLine.toLocaleString()}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const serviceChargeAmount = 4000.00;
+            const partsSubtotal = invoice.totalAmount - serviceChargeAmount;
+
+            billBox.innerHTML = `
+                <div class="invoice-header">
+                    <div class="invoice-title">PARTS PASAL SERVICE CENTER</div>
+                    <div style="font-size: 13px; color: #aaa; margin-top: 2px;">Receipt & Billing Statement</div>
+                    <div class="invoice-meta">Date: ${dateStr} | Invoice ID: #${invoice.id}</div>
+                </div>
+                <div class="invoice-grid">
+                    <div class="invoice-row">
+                        <span class="invoice-label">Customer ID:</span>
+                        <span class="invoice-value">#${invoice.customerId || 'You'}</span>
+                    </div>
+                    <div class="invoice-row">
+                        <span class="invoice-label">Payment Status:</span>
+                        <span class="invoice-value" style="font-weight: 700; color: ${invoice.isPaid ? '#10b981' : '#ef4444'}; text-transform: uppercase;">
+                            ${invoice.isPaid ? 'Paid' : 'Credit'}
+                        </span>
+                    </div>
+                </div>
+                <table class="invoice-table">
+                    <thead>
+                        <tr>
+                            <th>Item Description</th>
+                            <th style="text-align: center; width: 60px;">Qty</th>
+                            <th style="text-align: right; width: 100px;">Rate</th>
+                            <th style="text-align: right; width: 100px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${itemsHtml || '<tr><td colspan="4" style="text-align:center;color:#666;padding:12px 0;">No parts used in service</td></tr>'}
+                    </tbody>
+                </table>
+                <div class="invoice-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Parts Subtotal:</span>
+                        <span class="summary-val">Rs. ${partsSubtotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Service Charge:</span>
+                        <span class="summary-val">Rs. ${serviceChargeAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="summary-row" style="border-top: 1px solid #222; padding-top: 4px; margin-top: 4px;">
+                        <span class="summary-label" style="font-weight: 500;">Total Amount:</span>
+                        <span class="summary-val" style="font-weight: 500;">Rs. ${invoice.totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="summary-row" style="color: #22c55e;">
+                        <span class="summary-label" style="color: #22c55e;">Loyalty Discount (10%):</span>
+                        <span class="summary-val">-${invoice.discountAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                    <div class="summary-row" style="border-top: 1px solid #333; padding-top: 8px; margin-top: 4px; font-size: 15px; color: #22d3ee;">
+                        <span class="summary-label" style="color: #22d3ee; font-weight: 600;">Grand Total:</span>
+                        <span class="summary-val" style="color: #22d3ee; font-weight: 600;">Rs. ${invoice.finalAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+                    </div>
+                </div>
+                <div style="text-align: center; font-size: 11px; color: #666; margin-top: 24px; border-top: 1px dashed #222; padding-top: 16px;">
+                    Thank you for choosing Parts Pasal!<br>Drive safe and visit us again.
+                </div>
+            `;
+
+            document.getElementById('invoiceModal').classList.add('show');
+        }
+
+        function closeInvoiceModal() {
+            document.getElementById('invoiceModal').classList.remove('show');
+        }
+
+        // Expose handlers to window object for button onclick access
+        window.viewHistoryInvoice = viewHistoryInvoice;
+        window.closeInvoiceModal = closeInvoiceModal;
 
         // Load on page ready
         loadHistory();

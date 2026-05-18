@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customers Appointments - Staff | Parts Pasal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../../dashboard.css">
+    <link rel="stylesheet" href="../style/staff.css">
+    <script src="../../../authGuard.js" data-required-role="Staff"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
+                </div>
+                <span class="role-badge">Staff</span>
+            </div>
+            <div class="nav-section-title">Staff Operations</div>
+            <nav class="sidebar-nav">
+                <a href="sales.html"><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
+                <a href="customers-appointments.html" class="active"><img class="nav-icon" src="../../../icons/appointments.svg" alt="">Appointments</a>
+                <a href="customer-search.html"><img class="nav-icon" src="../../../icons/customers.svg" alt="">Customers</a>
+                <a href="sales-invoices.html"><img class="nav-icon" src="../../../icons/sales_invoices.svg" alt="">Sales Invoices</a>
+                <a href="customer-reports.html"><img class="nav-icon" src="../../../icons/customer_reports.svg" alt="">Customer Reports</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Service Appointments</h1>
+                    <p class="hero-subtitle">List and manage scheduled appointments, conduct service sessions, and generate invoices.</p>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Search and filters -->
+            <div style="display:flex; gap:16px; width:100%; margin-bottom:20px; flex-wrap: wrap;">
+                <input type="text" id="searchInput" placeholder="Search by customer name, email, or license plate…"
+                    style="flex:1; min-width: 250px; background:#111; border:1px solid #333; border-radius:8px; padding:10px 14px; color:#fff; font-size:14px; font-family:inherit; outline:none;"
+                    oninput="filterAppointments()">
+                
+                <select id="statusFilter" onchange="filterAppointments()"
+                    style="background:#111; border:1px solid #333; border-radius:8px; padding:10px 14px; color:#fff; font-size:14px; font-family:inherit; outline:none; cursor: pointer;">
+                    <option value="">All Statuses</option>
+                    <option value="Scheduled">Scheduled</option>
+                    <option value="InProgress">InProgress</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                </select>
+            </div>
+
+            <!-- Table of appointments -->
+            <div class="data-table-container">
+                <div class="loading-spinner" id="loadingSpinner">Loading service appointments…</div>
+                <table class="data-table" id="appointmentsTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>License Plate</th>
+                            <th>Scheduled Date</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="appointmentsTableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <p>No appointments found.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Active Service / Conduct Service Modal -->
+    <div class="modal-overlay" id="serviceModal">
+        <div class="modal-card" style="max-width: 580px;">
+            <h2>Conduct Vehicle Service</h2>
+            <div id="serviceModalAlert" class="alert-box"></div>
+            
+            <div style="border: 1px solid #222; background: #080808; padding: 14px; border-radius: 8px; margin-bottom: 18px; font-size: 13px;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div><span style="color:#888;">Customer:</span> <span id="svcCustomerName" style="color:#fff; font-weight:500;">—</span></div>
+                    <div><span style="color:#888;">License Plate:</span> <span id="svcLicensePlate" style="color:#fff; font-weight:500;">—</span></div>
+                    <div style="grid-column: 1 / -1;"><span style="color:#888;">Vehicle Model:</span> <span id="svcVehicleModel" style="color:#fff; font-weight:500;">—</span></div>
+                </div>
+            </div>
+
+            <!-- Part Selection Search -->
+            <div class="form-group" style="position: relative;">
+                <label for="partSearchInput">Search Inventory Parts to Add</label>
+                <div style="position: relative; display: flex; align-items: center;">
+                    <input type="text" id="partSearchInput" placeholder="Type part name or click to see all..." oninput="handlePartSearch(this.value)" onfocus="handlePartFocus()" autocomplete="off" style="width: 100%; padding-right: 36px;">
+                    <span id="partDropdownArrow" onclick="togglePartDropdown(event)" style="position: absolute; right: 12px; cursor: pointer; color: #888; display: flex; align-items: center;">
+                        <svg width="14" height="8" viewBox="0 0 14 8" fill="none">
+                            <path d="M1 1L7 7L13 1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="part-search-results" id="partSearchResults"></div>
+            </div>
+
+            <!-- Selected Parts List -->
+            <div>
+                <label style="font-size: 13px; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 6px;">Used Parts</label>
+                <div class="cart-list" id="cartList">
+                    <div style="color: #666; font-size: 13px; text-align: center; padding: 20px;" id="emptyCartText">No parts added yet.</div>
+                </div>
+            </div>
+
+            <!-- Fixed Service Charge Info -->
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#181818; padding:12px 16px; border-radius:8px; margin-bottom: 18px; border:1px solid #2a2a2a;">
+                <div>
+                    <div style="font-size: 14px; font-weight: 600; color: #fff;">Standard Service Charge</div>
+                    <div style="font-size: 12px; color: #888;">Fixed service & diagnostic fee</div>
+                </div>
+                <div style="font-size: 18px; font-weight: 700; color: #22d3ee;">Rs. 4,000.00</div>
+            </div>
+
+            <!-- Payment Status -->
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label for="svcPaymentStatus">Payment Status</label>
+                <select id="svcPaymentStatus" style="width: 100%; padding: 10px; border-radius: 6px; background: #0c0c0c; border: 1px solid #222; color: #fff; font-size: 13px; font-weight: 500;">
+                    <option value="true" selected>Paid immediately</option>
+                    <option value="false">Take on Credit</option>
+                </select>
+            </div>
+
+            <div class="form-actions">
+                <button class="btn-secondary" onclick="closeServiceModal()">Cancel</button>
+                <button class="btn-primary" onclick="submitServiceEnd()" id="serviceSubmitBtn">Complete Service & Generate Invoice</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Details Modal -->
+    <div class="modal-overlay" id="invoiceModal">
+        <div class="modal-card" style="max-width: 520px;">
+            <h2>Sales Invoice generated</h2>
+            
+            <div id="invoiceModalAlert" class="alert-box"></div>
+            
+            <div class="invoice-bill" id="invoiceBillContent">
+                <!-- Dynamic Bill Content -->
+            </div>
+
+            <div class="form-actions" style="margin-top:20px;">
+                <button class="btn-primary" onclick="closeInvoiceModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/customers-appointments.js"></script>
+</body>
+</html>

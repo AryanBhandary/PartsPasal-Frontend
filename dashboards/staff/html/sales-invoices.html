@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Invoices - Staff | Parts Pasal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../../styles.css">
+    <link rel="stylesheet" href="../../dashboard.css">
+    <link rel="stylesheet" href="../style/staff.css">
+    <script src="../../../authGuard.js" data-required-role="Staff"></script>
+</head>
+<body style="display: block;">
+    <div class="dashboard-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
+                </div>
+                <span class="role-badge">Staff</span>
+            </div>
+            <div class="nav-section-title">Staff Operations</div>
+            <nav class="sidebar-nav">
+                <a href="sales.html"><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
+                <a href="customers-appointments.html"><img class="nav-icon" src="../../../icons/appointments.svg" alt="">Appointments</a>
+                <a href="customer-search.html"><img class="nav-icon" src="../../../icons/customers.svg" alt="">Customers</a>
+                <a href="sales-invoices.html" class="active"><img class="nav-icon" src="../../../icons/sales_invoices.svg" alt="">Sales Invoices</a>
+                <a href="customer-reports.html"><img class="nav-icon" src="../../../icons/customer_reports.svg" alt="">Customer Reports</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+        </aside>
+        
+        <!-- Main Dashboard Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Sales Invoices</h1>
+                    <p class="hero-subtitle">Track customer sales, manage credits, and update outstanding payments.</p>
+                </div>
+            </div>
+
+            <!-- Alert Notification Box -->
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Stats Row -->
+            <div id="statsRow" class="stats-row" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-label">Total Invoices</div>
+                    <div class="stat-value" id="statTotalCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Revenue (Paid)</div>
+                    <div class="stat-value" id="statRevenue" style="color: #22c55e;">Rs. 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Total Outstanding (Credit)</div>
+                    <div class="stat-value" id="statCredit" style="color: #ef4444;">Rs. 0</div>
+                </div>
+            </div>
+
+            <!-- Loading Spinner State -->
+            <div id="loadingState" class="loading-spinner">Loading sales invoices...</div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <p>No sales invoices generated yet.</p>
+            </div>
+
+            <!-- Invoices Data Table -->
+            <div id="invoicesTableContainer" class="data-table-container" style="display: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice ID</th>
+                            <th>Customer ID</th>
+                            <th>Date & Time</th>
+                            <th>Items Purchased</th>
+                            <th>Subtotal</th>
+                            <th>Discount</th>
+                            <th>Grand Total</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoicesBody"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Sales Invoice Details Modal -->
+    <div class="modal-overlay" id="invoiceModal">
+        <div class="modal-card" style="max-width: 540px;">
+            <h2>Sales Invoice Details</h2>
+            <div class="invoice-bill" id="invoiceBillContent" style="margin-top: 15px;">
+                <!-- Dynamic Billing Details Content -->
+            </div>
+            <div class="form-actions" style="margin-top: 20px;">
+                <button class="btn-primary" onclick="closeInvoiceModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/sales-invoices.js"></script>
+</body>
+</html>
