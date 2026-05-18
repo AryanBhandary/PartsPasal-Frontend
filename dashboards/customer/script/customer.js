@@ -226,9 +226,19 @@ let deleteVehicleId = null;
             }
         }
 
+        // Expose functions to the window context so inline event handlers can access them
+        window.openAddModal = openAddModal;
+        window.openEditModal = openEditModal;
+        window.closeModal = closeModal;
+        window.handleVehicleSubmit = handleVehicleSubmit;
+        window.openConfirm = openConfirm;
+        window.closeConfirm = closeConfirm;
+        window.confirmDelete = confirmDelete;
+
         // Load on page ready
         loadVehicles();
 }
+
 
 if (page === 'book-appointment') {
 let cancelAppointmentId = null;
@@ -518,6 +528,16 @@ let cancelAppointmentId = null;
             await loadVehiclesDropdown();
             loadAppointments();
         }
+
+        // Expose functions to the window context so inline event handlers can access them
+        window.openAddModal = openAddModal;
+        window.openEditModal = openEditModal;
+        window.openConfirm = openConfirm;
+        window.closeModal = closeModal;
+        window.closeConfirm = closeConfirm;
+        window.handleAppointmentSubmit = handleAppointmentSubmit;
+        window.confirmCancel = confirmCancel;
+
         init();
 }
 
