@@ -81,6 +81,9 @@ function updateStats() {
     document.getElementById('statMonth').textContent = 'Rs. ' + monthTotal.toLocaleString('en-NP', {minimumFractionDigits:2});
 }
 
+let currentPage = 1;
+const pageSize = 7;
+
 function renderTable() {
     document.getElementById('loadingSpinner').style.display = 'none';
     if (allPurchases.length === 0) {
@@ -91,12 +94,21 @@ function renderTable() {
     document.getElementById('emptyState').style.display = 'none';
     document.getElementById('purchasesTable').style.display = 'table';
 
+    currentPage = 1;
+    renderPurchaseInvoicesPage();
+}
+
+function renderPurchaseInvoicesPage() {
     const tbody = document.getElementById('purchasesTableBody');
+    if (!tbody) return;
     tbody.innerHTML = '';
 
     const sorted = [...allPurchases].sort((a, b) => new Date(b.purchaseDate) - new Date(a.purchaseDate));
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = Math.min(startIndex + pageSize, sorted.length);
+    const pageItems = sorted.slice(startIndex, endIndex);
 
-    sorted.forEach(p => {
+    pageItems.forEach(p => {
         const vendor = allVendors.find(v => v.id === p.vendorId);
         const vendorName = vendor ? vendor.name : `Vendor #${p.vendorId}`;
         const date = new Date(p.purchaseDate).toLocaleDateString('en-NP', { year:'numeric', month:'short', day:'numeric' });
@@ -123,6 +135,50 @@ function renderTable() {
         `;
         tbody.appendChild(tr);
     });
+
+    renderPaginationControls();
+}
+
+function renderPaginationControls() {
+    const container = document.getElementById('paginationControls');
+    if (!container) return;
+
+    const totalItems = allPurchases.length;
+    const totalPages = Math.ceil(totalItems / pageSize) || 1;
+
+    if (totalItems === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = 'flex';
+    container.className = 'pagination-container';
+
+    const startNum = (currentPage - 1) * pageSize + 1;
+    const endNum = Math.min(currentPage * pageSize, totalItems);
+
+    container.innerHTML = `
+        <div class="pagination-info">
+            Showing <strong>${startNum}-${endNum}</strong> of <strong>${totalItems}</strong> purchase invoices
+        </div>
+        <div class="pagination-btn-group">
+            <button class="pagination-btn" id="prevPageBtn" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+            <button class="pagination-btn" id="nextPageBtn" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+    `;
+
+    document.getElementById('prevPageBtn').onclick = () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderPurchaseInvoicesPage();
+        }
+    };
+
+    document.getElementById('nextPageBtn').onclick = () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderPurchaseInvoicesPage();
+        }
+    };
 }
 
 // ── New Purchase Modal ────────────────────────────────────

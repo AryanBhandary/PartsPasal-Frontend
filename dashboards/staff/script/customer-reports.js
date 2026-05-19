@@ -1,7 +1,7 @@
 const API_BASE_URL = 'http://localhost:5211/api';
 
-function getToken() { 
-    return localStorage.getItem('token'); 
+function getToken() {
+    return localStorage.getItem('token');
 }
 
 function authHeaders() {
@@ -35,29 +35,29 @@ function clearModalAlert(alertId) {
 }
 
 function escHtml(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 async function loadReports() {
     const mainLoader = document.getElementById('mainLoader');
     const reportsContent = document.getElementById('reportsContent');
-    
+
     try {
         const res = await fetch(`${API_BASE_URL}/Staff/customer-reports`, {
             headers: { 'Authorization': `Bearer ${getToken()}` }
         });
         if (!res.ok) throw new Error('Failed to load reports');
-        
+
         const data = await res.json();
-        
+
         mainLoader.style.display = 'none';
         reportsContent.style.display = 'block';
-        
+
         renderStats(data);
         renderTopSpenders(data.topSpenders);
         renderRegulars(data.regulars);
         renderPendingCredits(data.pendingCredits);
-        
+
     } catch (err) {
         mainLoader.textContent = 'Failed to load customer reports. Is the backend running?';
         showAlert('Error loading reports details. Please try again.', 'error');
@@ -99,12 +99,12 @@ function renderStats(data) {
 function renderTopSpenders(list) {
     const tbody = document.getElementById('topSpendersBody');
     tbody.innerHTML = '';
-    
+
     if (!list || list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#666;">No spenders records available.</td></tr>`;
         return;
     }
-    
+
     list.forEach(c => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -125,12 +125,12 @@ function renderTopSpenders(list) {
 function renderRegulars(list) {
     const tbody = document.getElementById('regularsBody');
     tbody.innerHTML = '';
-    
+
     if (!list || list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#666;">No regular clients found with 3+ appointments.</td></tr>`;
         return;
     }
-    
+
     list.forEach(c => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
@@ -151,16 +151,16 @@ function renderRegulars(list) {
 function renderPendingCredits(list) {
     const tbody = document.getElementById('pendingCreditsBody');
     tbody.innerHTML = '';
-    
+
     if (!list || list.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#666;">No outstanding pending credits found.</td></tr>`;
         return;
     }
-    
+
     list.forEach(c => {
         const tr = document.createElement('tr');
         const saleDateText = new Date(c.saleDate).toLocaleDateString('en-US', { dateStyle: 'medium' });
-        
+
         // Dynamic outstanding days styling
         let daysBadge = '';
         if (c.daysOutstanding >= 30) {
@@ -277,8 +277,8 @@ async function viewHistory(customerId, customerName) {
             purchasesHtml = '<table class="data-table"><thead><tr><th>Sale Date</th><th>Invoice ID</th><th>Total</th><th>Final Amount</th><th>Status</th></tr></thead><tbody>';
             history.purchases.forEach(p => {
                 const dateText = new Date(p.saleDate).toLocaleDateString('en-US', { dateStyle: 'medium' });
-                const paidBadge = p.isPaid 
-                    ? '<span class="status-badge status-paid">Paid</span>' 
+                const paidBadge = p.isPaid
+                    ? '<span class="status-badge status-paid">Paid</span>'
                     : '<span class="status-badge status-cancelled">Unpaid</span>';
 
                 purchasesHtml += `<tr>
@@ -318,8 +318,8 @@ async function viewHistory(customerId, customerName) {
 }
 
 // Close modals when clicking overlay
-document.getElementById('historyModal').addEventListener('click', function(e) { 
-    if (e.target === this) closeHistoryModal(); 
+document.getElementById('historyModal').addEventListener('click', function (e) {
+    if (e.target === this) closeHistoryModal();
 });
 
 // Load reports on launch

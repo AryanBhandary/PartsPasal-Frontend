@@ -1,8 +1,8 @@
 const API_BASE_URL = 'http://localhost:5211/api';
 let allCustomers = [];
 
-function getToken() { 
-    return localStorage.getItem('token'); 
+function getToken() {
+    return localStorage.getItem('token');
 }
 
 function authHeaders() {
@@ -33,7 +33,7 @@ function clearModalAlert(alertId) {
 }
 
 function escHtml(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 async function loadCustomers() {
@@ -68,8 +68,8 @@ function renderTable() {
         (c.email || '').toLowerCase().includes(search) ||
         (c.phoneNumber || '').toLowerCase().includes(search) ||
         (c.address || '').toLowerCase().includes(search) ||
-        (c.vehicles || []).some(v => 
-            v.licensePlate.toLowerCase().includes(search) || 
+        (c.vehicles || []).some(v =>
+            v.licensePlate.toLowerCase().includes(search) ||
             v.model.toLowerCase().includes(search)
         )
     );
@@ -89,7 +89,7 @@ function renderTable() {
     tbody.innerHTML = '';
     filtered.forEach(c => {
         const tr = document.createElement('tr');
-        
+
         // Build vehicles pill display
         let vehiclesHtml = '';
         if (c.vehicles && c.vehicles.length > 0) {
@@ -313,8 +313,8 @@ async function viewHistory(customerId, customerName) {
             purchasesHtml = '<table class="data-table"><thead><tr><th>Sale Date</th><th>Invoice ID</th><th>Total</th><th>Final Amount</th><th>Status</th></tr></thead><tbody>';
             history.purchases.forEach(p => {
                 const dateText = new Date(p.saleDate).toLocaleDateString('en-US', { dateStyle: 'medium' });
-                const paidBadge = p.isPaid 
-                    ? '<span class="status-badge status-paid">Paid</span>' 
+                const paidBadge = p.isPaid
+                    ? '<span class="status-badge status-paid">Paid</span>'
                     : '<span class="status-badge status-cancelled">Unpaid</span>';
 
                 purchasesHtml += `<tr>
@@ -354,14 +354,14 @@ async function viewHistory(customerId, customerName) {
 }
 
 // Close modals when clicking overlay
-document.getElementById('registerModal').addEventListener('click', function(e) { 
-    if (e.target === this) closeRegisterModal(); 
+document.getElementById('registerModal').addEventListener('click', function (e) {
+    if (e.target === this) closeRegisterModal();
 });
-document.getElementById('vehicleModal').addEventListener('click', function(e) { 
-    if (e.target === this) closeVehicleModal(); 
+document.getElementById('vehicleModal').addEventListener('click', function (e) {
+    if (e.target === this) closeVehicleModal();
 });
-document.getElementById('historyModal').addEventListener('click', function(e) { 
-    if (e.target === this) closeHistoryModal(); 
+document.getElementById('historyModal').addEventListener('click', function (e) {
+    if (e.target === this) closeHistoryModal();
 });
 
 // Initial load

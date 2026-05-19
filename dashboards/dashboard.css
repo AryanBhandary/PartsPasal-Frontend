@@ -654,9 +654,49 @@
     }
 }
 
-/* Prevent background scrolling when modals are open */
 body.no-scroll,
 body.no-scroll .main-content,
 body.no-scroll .sidebar {
     overflow: hidden !important;
+}
+
+/* Pagination Styling */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid #222;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pagination-btn-group {
+    display: flex;
+    gap: 8px;
+}
+
+.pagination-btn {
+    padding: 6px 12px;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #ffffff;
+    font-weight: 500;
+    cursor: pointer;
+    font-size: 12.5px;
+    transition: all 0.2s ease;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    border-color: #22d3ee;
+    background: rgba(34, 211, 238, 0.08);
+}
+
+.pagination-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }

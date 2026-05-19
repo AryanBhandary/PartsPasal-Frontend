@@ -58,54 +58,109 @@ async function loadSalesInvoices() {
 
         // Render table
         tableContainer.style.display = 'block';
-        const tbody = document.getElementById('invoicesBody');
-        tbody.innerHTML = '';
-
-        salesInvoicesCache.forEach(inv => {
-            const tr = document.createElement('tr');
-            
-            // Build items display description
-            let itemsHtml = '—';
-            if (inv.items && inv.items.length > 0) {
-                itemsHtml = inv.items.map(item => 
-                    `<span style="display:block; margin-bottom:2px;">
-                        <strong>${item.partName}</strong> (x${item.quantity})
-                    </span>`
-                ).join('');
-            }
-
-            const dateStr = new Date(inv.saleDate).toLocaleString();
-
-            const statusClass = inv.isPaid ? 'status-confirmed' : 'status-cancelled';
-            const statusLabel = inv.isPaid ? 'Paid' : 'Credit';
-
-            const actionBtn = !inv.isPaid 
-                ? `<button class="btn-primary btn-sm" onclick="markInvoicePaid(${inv.id})">Mark Paid</button>`
-                : '';
-
-            tr.innerHTML = `
-                <td>#${inv.id}</td>
-                <td>#${inv.customerId}</td>
-                <td>${dateStr}</td>
-                <td style="max-width: 250px; line-height: 1.4;">${itemsHtml}</td>
-                <td>Rs. ${inv.totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
-                <td>Rs. ${inv.discountAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
-                <td><strong>Rs. ${inv.finalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</strong></td>
-                <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
-                <td>
-                    <div class="table-actions" style="gap: 8px;">
-                        <button class="btn-secondary btn-sm" onclick="viewInvoiceDetails(${inv.id})">View</button>
-                        ${actionBtn}
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
+        currentPage = 1;
+        renderSalesInvoicesPage();
 
     } catch (error) {
         loadingState.style.display = 'none';
         showAlert(error.message || 'Network error.', 'error');
     }
+}
+
+let currentPage = 1;
+const pageSize = 7;
+
+function renderSalesInvoicesPage() {
+    const tbody = document.getElementById('invoicesBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = Math.min(startIndex + pageSize, salesInvoicesCache.length);
+    const pageItems = salesInvoicesCache.slice(startIndex, endIndex);
+
+    pageItems.forEach(inv => {
+        const tr = document.createElement('tr');
+        
+        let itemsHtml = '—';
+        if (inv.items && inv.items.length > 0) {
+            itemsHtml = inv.items.map(item => 
+                `<span style="display:block; margin-bottom:2px;">
+                    <strong>${item.partName}</strong> (x${item.quantity})
+                </span>`
+            ).join('');
+        }
+
+        const dateStr = new Date(inv.saleDate).toLocaleString();
+        const statusClass = inv.isPaid ? 'status-confirmed' : 'status-cancelled';
+        const statusLabel = inv.isPaid ? 'Paid' : 'Credit';
+
+        const actionBtn = !inv.isPaid 
+            ? `<button class="btn-primary btn-sm" onclick="markInvoicePaid(${inv.id})">Mark Paid</button>`
+            : '';
+
+        tr.innerHTML = `
+            <td>#${inv.id}</td>
+            <td>#${inv.customerId}</td>
+            <td>${dateStr}</td>
+            <td style="max-width: 250px; line-height: 1.4;">${itemsHtml}</td>
+            <td>Rs. ${inv.totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            <td>Rs. ${inv.discountAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+            <td><strong>Rs. ${inv.finalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</strong></td>
+            <td><span class="status-badge ${statusClass}">${statusLabel}</span></td>
+            <td>
+                <div class="table-actions" style="gap: 8px;">
+                    <button class="btn-secondary btn-sm" onclick="viewInvoiceDetails(${inv.id})">View</button>
+                    ${actionBtn}
+                </div>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+
+    renderPaginationControls();
+}
+
+function renderPaginationControls() {
+    const container = document.getElementById('paginationControls');
+    if (!container) return;
+
+    const totalItems = salesInvoicesCache.length;
+    const totalPages = Math.ceil(totalItems / pageSize) || 1;
+
+    if (totalItems === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = 'flex';
+    container.className = 'pagination-container';
+
+    const startNum = (currentPage - 1) * pageSize + 1;
+    const endNum = Math.min(currentPage * pageSize, totalItems);
+
+    container.innerHTML = `
+        <div class="pagination-info">
+            Showing <strong>${startNum}-${endNum}</strong> of <strong>${totalItems}</strong> invoices
+        </div>
+        <div class="pagination-btn-group">
+            <button class="pagination-btn" id="prevPageBtn" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+            <button class="pagination-btn" id="nextPageBtn" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+    `;
+
+    document.getElementById('prevPageBtn').onclick = () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderSalesInvoicesPage();
+        }
+    };
+
+    document.getElementById('nextPageBtn').onclick = () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderSalesInvoicesPage();
+        }
+    };
 }
 
 async function markInvoicePaid(id) {

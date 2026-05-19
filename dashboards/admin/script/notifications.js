@@ -98,6 +98,28 @@ function formatTimeAgo(iso) {
     return formatDayHeading(d);
 }
 
+function formatNotificationMessage(msg) {
+    if (!msg) return '';
+    if (msg.includes('below stock threshold')) {
+        const parts = msg.split(':');
+        if (parts.length > 1) {
+            const row2 = parts[0].trim();
+            const row3 = parts[1]
+                .replace(/\(\d+\)/g, '')
+                .replace(/\.$/, '')
+                .trim();
+            return `
+                <div class="notification-row2">${escHtml(row2)}</div>
+                <div class="notification-row3">${escHtml(row3)}</div>
+            `;
+        }
+    }
+    return `<div class="notification-row2">${escHtml(msg)}</div>`;
+}
+
+let currentPage = 1;
+const pageSize = 7;
+
 function renderFeed() {
     const spinner = document.getElementById('loadingSpinner');
     const feed = document.getElementById('notificationsFeed');
@@ -110,6 +132,8 @@ function renderFeed() {
     if (!lowStock.length) {
         if (feed) feed.style.display = 'none';
         if (emptyState) emptyState.style.display = 'block';
+        const container = document.getElementById('paginationControls');
+        if (container) container.style.display = 'none';
         return;
     }
 
@@ -124,8 +148,12 @@ function renderFeed() {
         .slice()
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = Math.min(startIndex + pageSize, sorted.length);
+    const pageItems = sorted.slice(startIndex, endIndex);
+
     const groups = new Map();
-    for (const n of sorted) {
+    for (const n of pageItems) {
         const created = new Date(n.createdAt);
         const key = dayKey(created);
         if (!groups.has(key)) groups.set(key, { created, items: [] });
@@ -154,7 +182,7 @@ function renderFeed() {
                         <div class="notification-title">Low Stock</div>
                         <div class="notification-time">${escHtml(formatTimeAgo(n.createdAt))}</div>
                     </div>
-                    <div class="notification-message">${escHtml(n.message || '')}</div>
+                    <div class="notification-message">${formatNotificationMessage(n.message)}</div>
                 </div>
             `;
             list.appendChild(card);
@@ -163,6 +191,49 @@ function renderFeed() {
         section.appendChild(list);
         feed.appendChild(section);
     }
+
+    renderPaginationControls(sorted.length);
+}
+
+function renderPaginationControls(totalItems) {
+    const container = document.getElementById('paginationControls');
+    if (!container) return;
+
+    const totalPages = Math.ceil(totalItems / pageSize) || 1;
+
+    if (totalItems === 0) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = 'flex';
+    container.className = 'pagination-container';
+
+    const startNum = (currentPage - 1) * pageSize + 1;
+    const endNum = Math.min(currentPage * pageSize, totalItems);
+
+    container.innerHTML = `
+        <div class="pagination-info">
+            Showing <strong>${startNum}-${endNum}</strong> of <strong>${totalItems}</strong> notifications
+        </div>
+        <div class="pagination-btn-group">
+            <button class="pagination-btn" id="prevPageBtn" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+            <button class="pagination-btn" id="nextPageBtn" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+    `;
+
+    document.getElementById('prevPageBtn').onclick = () => {
+        if (currentPage > 1) {
+            currentPage--;
+            renderFeed();
+        }
+    };
+
+    document.getElementById('nextPageBtn').onclick = () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            renderFeed();
+        }
+    };
 }
 
 loadNotifications();
