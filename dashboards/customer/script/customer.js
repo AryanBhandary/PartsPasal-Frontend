@@ -1062,23 +1062,21 @@ if (page === 'profile') {
         set('viewAddress', address);
 
         // Store reviews average and recent list
-        const avgRating = profileData.averageStoreRating || '—';
+        const avgRating = profileData.averageStoreRating;
 
         const avgRatingEl = document.getElementById('averageStoreRating');
         if (avgRatingEl) {
-            if (avgRating && avgRating.includes('⭐')) {
-                const numPart = avgRating.replace('⭐', '').trim();
-                avgRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 8px; vertical-align: middle;"></span><span style="vertical-align: middle;">${numPart}</span>`;
+            if (avgRating !== undefined && avgRating !== null) {
+                avgRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 8px; vertical-align: middle;"></span><span style="vertical-align: middle;">${avgRating}</span>`;
             } else {
-                avgRatingEl.textContent = avgRating;
+                avgRatingEl.textContent = '—';
             }
         }
 
         const topRatingEl = document.getElementById('companyStoreRatingTop');
         if (topRatingEl) {
-            if (avgRating && avgRating.includes('⭐')) {
-                const numPart = avgRating.replace('⭐', '').trim();
-                topRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 6px;"></span><span style="font-size: 20px; font-weight: 700; color: #fff; vertical-align: middle;">${numPart}</span>`;
+            if (avgRating !== undefined && avgRating !== null) {
+                topRatingEl.innerHTML = `<span class="star-icon gold" style="width: 22px; height: 22px; margin-right: 6px;"></span><span style="font-size: 20px; font-weight: 700; color: #fff; vertical-align: middle;">${avgRating}</span>`;
             } else {
                 topRatingEl.innerHTML = `<span style="color: #64748b; font-size: 14px; font-weight: 500;">No ratings yet</span>`;
             }
@@ -1088,8 +1086,7 @@ if (page === 'profile') {
         if (profileData.recentStoreReviews && profileData.recentStoreReviews.length > 0) {
             reviewListEl.innerHTML = '';
             profileData.recentStoreReviews.forEach(r => {
-                // Count number of emoji stars in ratingStars
-                const starCount = (r.ratingStars.match(/⭐/g) || []).length;
+                const starCount = r.rating || 0;
                 let starsHtml = '';
                 for (let i = 1; i <= 5; i++) {
                     if (i <= starCount) {

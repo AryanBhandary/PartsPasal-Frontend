@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../../dashboard.css">
     <link rel="stylesheet" href="../style/staff.css">
     <script src="../../../authGuard.js" data-required-role="Staff"></script>
+    
 </head>
 <body style="display: block;">
     <div class="dashboard-layout">
@@ -21,7 +22,7 @@
             </div>
             <div class="nav-section-title">Staff Operations</div>
             <nav class="sidebar-nav">
-                <a href="sales.html" class="active"><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
+                <a href="sales.html"><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
                 <a href="customers-appointments.html" ><img class="nav-icon" src="../../../icons/appointments.svg" alt="">Appointments</a>
                 <a href="customer-search.html" ><img class="nav-icon" src="../../../icons/customers.svg" alt="">Customers</a>
                 <a href="sales-invoices.html" ><img class="nav-icon" src="../../../icons/sales_invoices.svg" alt="">Sales Invoices</a>
@@ -33,11 +34,77 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Sales</h1>
-                <p class="hero-subtitle">This is the Sales page for Staff.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Point of Sale</h1>
+                    <p class="hero-subtitle">Quickly ring up parts sales and generate invoices.</p>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <div class="sales-layout">
+                <!-- Left: Product Browser -->
+                <div class="sales-card">
+                    <h3>Available Parts</h3>
+                    <input type="text" id="partSearch" class="search-bar" placeholder="Search by part name or category..." autocomplete="off">
+                    <div class="parts-grid" id="partsGrid">
+                        <div class="loading-spinner">Loading parts...</div>
+                    </div>
+                </div>
+
+                <!-- Right: Cart & Checkout -->
+                <div class="sales-card cart-section">
+                    <h3>Current Sale</h3>
+                    
+                    <select id="customerSelect" class="customer-select">
+                        <option value="">-- Select Customer --</option>
+                    </select>
+
+                    <div class="cart-items" id="cartItems">
+                        <div class="empty-cart">Cart is empty</div>
+                    </div>
+
+                    <div class="cart-summary">
+                        <div class="summary-line">
+                            <span>Subtotal</span>
+                            <span id="subtotalAmount">$0.00</span>
+                        </div>
+                        <div class="summary-line" id="discountLine" style="display: none;">
+                            <span style="color: #22c55e;">Loyalty Discount (10%)</span>
+                            <span id="discountAmount" style="color: #22c55e;">-$0.00</span>
+                        </div>
+                        <div class="summary-total">
+                            <span>Total</span>
+                            <span id="totalAmount">$0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="checkout-actions">
+                        <label class="form-group" style="flex-direction: row; align-items: center; gap: 8px; margin-bottom: 0;">
+                            <input type="checkbox" id="isPaidCheck" checked style="width: auto;">
+                            <span>Mark as Paid</span>
+                        </label>
+                        <button id="btnCheckout" class="btn-checkout" disabled>Complete Sale</button>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
+
+    <!-- Invoice Modal -->
+    <div id="invoiceModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 450px;">
+            <h2>Sale Successful</h2>
+            <div id="invoiceContent" class="invoice-bill" style="margin-bottom: 24px;">
+                <!-- Generated invoice content here -->
+            </div>
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <button onclick="closeInvoiceModal()" class="btn-primary">New Sale</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/sales.js"></script>
 </body>
 </html>
