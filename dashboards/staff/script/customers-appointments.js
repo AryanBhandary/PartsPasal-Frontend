@@ -309,8 +309,8 @@ function removeCartItem(id) {
     updateCartUI();
 }
 
-// End Service: submit parts list, generate invoice
-async function submitServiceEnd() {
+// End Service: submit parts list, generate invoice (optionally email it)
+async function submitServiceEnd(sendInvoiceEmail = false) {
     if (!activeAppointment) return;
 
     const payload = {
@@ -318,12 +318,20 @@ async function submitServiceEnd() {
             partId: item.id,
             quantity: item.quantity
         })),
-        isPaid: document.getElementById('svcPaymentStatus').value === 'true'
+        isPaid: document.getElementById('svcPaymentStatus').value === 'true',
+        sendInvoiceEmail: !!sendInvoiceEmail
     };
 
     const submitBtn = document.getElementById('serviceSubmitBtn');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Generating Invoice…';
+    const submitEmailBtn = document.getElementById('serviceSubmitEmailBtn');
+    const clickedBtn = sendInvoiceEmail ? submitEmailBtn : submitBtn;
+
+    const originalSubmitText = submitBtn ? submitBtn.textContent : '';
+    const originalSubmitEmailText = submitEmailBtn ? submitEmailBtn.textContent : '';
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitEmailBtn) submitEmailBtn.disabled = true;
+    if (clickedBtn) clickedBtn.textContent = sendInvoiceEmail ? 'Generating & Sending…' : 'Generating Invoice…';
     clearModalAlert('serviceModalAlert');
 
     try {
@@ -338,7 +346,7 @@ async function submitServiceEnd() {
             return;
         }
         closeServiceModal();
-        showAlert('Service ended successfully and invoice generated!', 'success');
+        showAlert(sendInvoiceEmail ? 'Service ended successfully, invoice generated and email sent!' : 'Service ended successfully and invoice generated!', 'success');
 
         // Show Invoice Receipt Modal
         openInvoiceModal(data.invoice);
@@ -348,8 +356,14 @@ async function submitServiceEnd() {
     } catch (err) {
         showModalAlert('serviceModalAlert', 'Network error. Check backend connection.');
     } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Complete Service & Generate Invoice';
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalSubmitText || 'Complete Service & Generate Invoice';
+        }
+        if (submitEmailBtn) {
+            submitEmailBtn.disabled = false;
+            submitEmailBtn.textContent = originalSubmitEmailText || 'Send Mail Now';
+        }
     }
 }
 
