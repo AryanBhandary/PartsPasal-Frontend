@@ -3,28 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Customer Reports - Staff</title>
+    <title>Customer Reports - Staff | Parts Pasal</title>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../../styles.css">
     <link rel="stylesheet" href="../../dashboard.css">
     <link rel="stylesheet" href="../style/staff.css">
     <script src="../../../authGuard.js" data-required-role="Staff"></script>
+    <style>
+        .report-section {
+            width: 100%;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+        .report-section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .accent-gold { border-left: 4px solid #facc15; padding-left: 10px; }
+        .accent-blue { border-left: 4px solid #22d3ee; padding-left: 10px; }
+        .accent-coral { border-left: 4px solid #ef4444; padding-left: 10px; }
+    </style>
 </head>
 <body style="display: block;">
     <div class="dashboard-layout">
         <aside class="sidebar">
             <div class="sidebar-header">
                 <div class="logo-container">
-                    <h2>Parts Pasal</h2><img class="app-icon" src="../../../icons/app_logo.svg" alt="">
+                    <h2>Parts Pasal</h2>
                 </div>
                 <span class="role-badge">Staff</span>
             </div>
             <div class="nav-section-title">Staff Operations</div>
             <nav class="sidebar-nav">
-                <a href="sales.html" ><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
-                <a href="customers-appointments.html" ><img class="nav-icon" src="../../../icons/appointments.svg" alt="">Appointments</a>
-                <a href="customer-search.html" ><img class="nav-icon" src="../../../icons/customers.svg" alt="">Customers</a>
-                <a href="sales-invoices.html" ><img class="nav-icon" src="../../../icons/sales_invoices.svg" alt="">Sales Invoices</a>
+                <a href="sales.html"><img class="nav-icon" src="../../../icons/sales.svg" alt="">Sales</a>
+                <a href="customers-appointments.html"><img class="nav-icon" src="../../../icons/appointments.svg" alt="">Appointments</a>
+                <a href="customer-search.html"><img class="nav-icon" src="../../../icons/customers.svg" alt="">Customers</a>
+                <a href="sales-invoices.html"><img class="nav-icon" src="../../../icons/sales_invoices.svg" alt="">Sales Invoices</a>
                 <a href="customer-reports.html" class="active"><img class="nav-icon" src="../../../icons/customer_reports.svg" alt="">Customer Reports</a>
             </nav>
             <div class="sidebar-footer">
@@ -33,11 +55,122 @@
         </aside>
         
         <main class="main-content">
-            <div class="hero-section">
-                <h1 class="hero-title">Customer Reports</h1>
-                <p class="hero-subtitle">This is the Customer Reports page for Staff.</p>
+            <div class="page-header">
+                <div class="hero-section">
+                    <h1 class="hero-title">Customer Reports</h1>
+                    <p class="hero-subtitle">View regular clients, top spenders, and pending customer credits.</p>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- Summary Stats Card Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #facc15;">Highest Spender</div>
+                    <div class="stat-value" id="statTopSpender">—</div>
+                    <div style="font-size: 12px; color: #888; margin-top: 4px;" id="statTopSpenderAmount">Rs. 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #22d3ee;">Top Regular Client</div>
+                    <div class="stat-value" id="statTopRegular">—</div>
+                    <div style="font-size: 12px; color: #888; margin-top: 4px;" id="statTopRegularVisits">0 appointments</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #ef4444;">Outstanding Credits</div>
+                    <div class="stat-value" id="statPendingCreditCount">—</div>
+                    <div style="font-size: 12px; color: #888; margin-top: 4px;" id="statPendingCreditTotal">Rs. 0 total</div>
+                </div>
+            </div>
+
+            <!-- Loader -->
+            <div class="loading-spinner" id="mainLoader">Loading customer reports details…</div>
+
+            <!-- Reports Containers -->
+            <div id="reportsContent" style="display: none; width: 100%;">
+                
+                <!-- Section: Top 5 Highest Spenders -->
+                <div class="report-section">
+                    <div class="report-section-title accent-gold">Top 5 Highest Spenders</div>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Customer ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Purchases Count</th>
+                                    <th>Lifetime Spent</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topSpendersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section: Regular Customers -->
+                <div class="report-section">
+                    <div class="report-section-title accent-blue">Regular Clients (3+ Appointments)</div>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Customer ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Appointments Booked</th>
+                                    <th>Total Spent</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="regularsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section: Customers with Pending Credits -->
+                <div class="report-section">
+                    <div class="report-section-title accent-coral">Customers with Pending Credits</div>
+                    <div class="data-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice ID</th>
+                                    <th>Customer ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Sale Date</th>
+                                    <th>Outstanding Amount</th>
+                                    <th>Days Outstanding</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingCreditsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
             </div>
         </main>
     </div>
+
+    <!-- Customer History Modal (reused from customer-search page) -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-card" style="max-width:750px;">
+            <h2 id="historyModalTitle">Customer History</h2>
+            <div id="historyModalAlert" class="alert-box"></div>
+            <div id="historyModalContent" style="display: flex; flex-direction: column; gap: 20px;">
+                <!-- Dynamic history details go here -->
+            </div>
+            <div class="form-actions" style="margin-top:16px;">
+                <button class="btn-secondary" onclick="closeHistoryModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../script/customer-reports.js"></script>
 </body>
 </html>

@@ -653,3 +653,10 @@
         padding: 24px;
     }
 }
+
+/* Prevent background scrolling when modals are open */
+body.no-scroll,
+body.no-scroll .main-content,
+body.no-scroll .sidebar {
+    overflow: hidden !important;
+}

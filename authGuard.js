@@ -78,3 +78,34 @@ window.logout = function() {
     localStorage.removeItem('token');
     window.location.href = authBase + 'auth/login.html';
 };
+
+// Automatically disable background scrolling when any modal overlay is shown
+document.addEventListener('DOMContentLoaded', () => {
+    function updateBodyScroll() {
+        const activeModal = document.querySelector('.modal-overlay.show, .confirm-overlay.show');
+        if (activeModal) {
+            document.body.classList.add('no-scroll');
+        } else {
+            document.body.classList.remove('no-scroll');
+        }
+    }
+
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+                const target = mutation.target;
+                if (target.classList.contains('modal-overlay') || target.classList.contains('confirm-overlay')) {
+                    updateBodyScroll();
+                }
+            }
+        });
+    });
+
+    observer.observe(document.body, {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['class']
+    });
+
+    updateBodyScroll();
+});
