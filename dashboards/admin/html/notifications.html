@@ -35,26 +35,18 @@
         
         <main class="main-content">
             <div class="page-header">
-                <div class="hero-section">
-                    <h1 class="hero-title">Low Stock Notifications</h1>
-                    <p class="hero-subtitle">Automatically generated alerts when inventory is running low.</p>
+                <div class="hero-section notifications-hero">
+                    <h1 class="notifications-page-title">Notifications</h1>
                 </div>
             </div>
 
             <div id="alertBox" class="alert-box"></div>
 
-            <div class="data-table-container">
+            <div class="notifications-container">
                 <div class="loading-spinner" id="loadingSpinner">Loading notifications…</div>
-                <table class="data-table" id="notificationsTable" style="display:none;">
-                    <thead>
-                        <tr>
-                            <th style="width: 190px;">Date</th>
-                            <th style="width: 170px;">Type</th>
-                            <th>Message</th>
-                        </tr>
-                    </thead>
-                    <tbody id="notificationsTableBody"></tbody>
-                </table>
+
+                <div id="notificationsFeed" class="notifications-feed" style="display:none;"></div>
+
                 <div class="empty-state" id="emptyState" style="display:none;">
                     <p>No low stock notifications yet.</p>
                 </div>

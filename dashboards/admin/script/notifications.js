@@ -46,17 +46,61 @@ async function loadNotifications() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         allNotifications = await res.json();
-        renderTable();
+        renderFeed();
     } catch (err) {
         if (spinner) spinner.textContent = 'Failed to load notifications. Is the backend running?';
         showAlert('Failed to load notifications.', 'error');
     }
 }
 
-function renderTable() {
+function formatDayHeading(date) {
+    try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        }).formatToParts(date);
+        const day = parts.find(p => p.type === 'day')?.value || '';
+        const month = parts.find(p => p.type === 'month')?.value || '';
+        const year = parts.find(p => p.type === 'year')?.value || '';
+        return `${day} ${month}, ${year}`.trim();
+    } catch {
+        return '—';
+    }
+}
+
+function dayKey(date) {
+    try {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    } catch {
+        return 'unknown';
+    }
+}
+
+function formatTimeAgo(iso) {
+    const d = new Date(iso);
+    const diffMs = Date.now() - d.getTime();
+    if (!Number.isFinite(diffMs)) return '—';
+
+    const diffSec = Math.max(0, Math.floor(diffMs / 1000));
+    const diffMin = Math.floor(diffSec / 60);
+    const diffHr = Math.floor(diffMin / 60);
+    const diffDay = Math.floor(diffHr / 24);
+
+    if (diffMin < 1) return 'just now';
+    if (diffMin < 60) return `${diffMin}min ago`;
+    if (diffHr < 24) return `${diffHr}h ago`;
+    if (diffDay < 7) return `${diffDay}d ago`;
+
+    return formatDayHeading(d);
+}
+
+function renderFeed() {
     const spinner = document.getElementById('loadingSpinner');
-    const table = document.getElementById('notificationsTable');
-    const tbody = document.getElementById('notificationsTableBody');
+    const feed = document.getElementById('notificationsFeed');
     const emptyState = document.getElementById('emptyState');
 
     if (spinner) spinner.style.display = 'none';
@@ -64,30 +108,61 @@ function renderTable() {
     const lowStock = (allNotifications || []).filter(isLowStockNotification);
 
     if (!lowStock.length) {
-        if (table) table.style.display = 'none';
+        if (feed) feed.style.display = 'none';
         if (emptyState) emptyState.style.display = 'block';
         return;
     }
 
     if (emptyState) emptyState.style.display = 'none';
-    if (table) table.style.display = 'table';
+    if (feed) feed.style.display = 'block';
 
-    if (!tbody) return;
+    if (!feed) return;
 
-    tbody.innerHTML = '';
+    feed.innerHTML = '';
 
-    lowStock
+    const sorted = lowStock
         .slice()
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .forEach(n => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${escHtml(toNiceDate(n.createdAt))}</td>
-                <td><span class="status-badge status-pending">${escHtml(n.title || 'Low Stock')}</span></td>
-                <td>${escHtml(n.message || '')}</td>
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const groups = new Map();
+    for (const n of sorted) {
+        const created = new Date(n.createdAt);
+        const key = dayKey(created);
+        if (!groups.has(key)) groups.set(key, { created, items: [] });
+        groups.get(key).items.push(n);
+    }
+
+    for (const { created, items } of groups.values()) {
+        const section = document.createElement('section');
+        section.className = 'notification-day';
+
+        const heading = document.createElement('h2');
+        heading.className = 'notification-day-title';
+        heading.textContent = formatDayHeading(created);
+        section.appendChild(heading);
+
+        const list = document.createElement('div');
+        list.className = 'notification-list';
+
+        for (const n of items) {
+            const card = document.createElement('div');
+            card.className = 'notification-card';
+            card.innerHTML = `
+                <div class="notification-avatar" aria-hidden="true">SYS</div>
+                <div class="notification-content">
+                    <div class="notification-row">
+                        <div class="notification-title">Low Stock</div>
+                        <div class="notification-time">${escHtml(formatTimeAgo(n.createdAt))}</div>
+                    </div>
+                    <div class="notification-message">${escHtml(n.message || '')}</div>
+                </div>
             `;
-            tbody.appendChild(tr);
-        });
+            list.appendChild(card);
+        }
+
+        section.appendChild(list);
+        feed.appendChild(section);
+    }
 }
 
 loadNotifications();
